@@ -35,7 +35,7 @@ button{font:inherit;color:inherit}
 /* Top bar */
 .top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--paper);border-bottom:3px solid var(--ink)}
 .brand{display:flex;align-items:center;gap:6px;min-width:0;flex:1;text-decoration:none}
-.brand .ico{width:40px;height:40px;flex:none}
+.brand .ico{width:40px;height:40px;flex:none;display:none}  /* one logo at a time: full logo when it fits, the round icon on narrow phones */
 .brand .word{height:36px;width:auto;min-width:0;object-fit:contain;object-position:left center}
 .actions{display:flex;gap:6px;flex:none}
 .ibtn{width:var(--tap);height:var(--tap);display:grid;place-items:center;border:3px solid var(--ink);border-radius:16px;background:#fff;cursor:pointer;box-shadow:0 3px 0 var(--ink);padding:0;transition:transform .08s,box-shadow .08s}
@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 .ibtn.pics{background:var(--sun)}
 .ibtn.save{background:var(--coral);color:#fff}
 .ibtn.find{background:var(--teal);color:#fff}
-@media (max-width:420px){.top{gap:4px;padding:8px 6px}.actions{gap:4px}.ibtn{width:46px;height:48px;border-radius:14px}.ibtn svg{width:25px;height:25px}.brand .word{display:none}}
+@media (max-width:420px){.top{gap:4px;padding:8px 6px}.actions{gap:4px}.ibtn{width:46px;height:48px;border-radius:14px}.ibtn svg{width:25px;height:25px}.brand .word{display:none}.brand .ico{display:block}}
 
 
 
