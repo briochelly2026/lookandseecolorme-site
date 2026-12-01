@@ -330,6 +330,7 @@ button{font:inherit;color:inherit}
     <button class="tool" data-tool="crayon" aria-label="Crayon" aria-pressed="true"></button>
     <button class="tool" data-tool="marker" aria-label="Marker" aria-pressed="false"></button>
     <button class="tool" data-tool="paint" aria-label="Paint brush" aria-pressed="false"></button>
+    <button class="tool" data-tool="fill" aria-label="Fill with one tap" aria-pressed="false"></button>
     <button class="tool" data-tool="eraser" aria-label="Eraser" aria-pressed="false"></button>
     <span class="sep"></span>
     <div class="sizes" id="sizes"></div>
@@ -596,6 +597,7 @@ const SIZES = {
   crayon: [18, 40, 72],
   marker: [12, 30, 56],
   paint: [20, 44, 80],
+  fill: [0, 0, 0],
   eraser: [30, 64, 120]
 };
 const DOT = [9, 16, 25];
@@ -655,6 +657,7 @@ const TOOL_SVG = {
   crayon: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M23 22 30 6l7 16z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="21" y="21" width="18" height="40" rx="3" fill="${c}" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="29" width="18" height="18" fill="#fff" opacity=".85" stroke="#14263A" stroke-width="2"/><path d="M24 35h12M24 40h9" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/></g></svg>`,
   marker: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M26 16 28 5h4l2 11z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="23" y="15" width="14" height="9" rx="2" fill="#E9EEF2" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="23" width="18" height="38" rx="6" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="23" width="18" height="10" fill="${c}" stroke="#14263A" stroke-width="2.5"/></g></svg>`,
   paint: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M30 3c5 6 7 11 7 15v4H23v-4c0-4 2-9 7-15z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="22" y="21" width="16" height="9" rx="1.5" fill="#C9D3DA" stroke="#14263A" stroke-width="2.5"/><path d="M25 30h10l-2 31h-6z" fill="#F2B04A" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/></g></svg>`,
+  fill: c => `<svg viewBox="0 0 60 60"><path d="M12 26 30 8l18 18-16 16a4 4 0 0 1-6 0L14 30a3 3 0 0 1-2-4z" fill="#fff" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><path d="M13 27h34L32 42a4 4 0 0 1-6 0z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 8 24 2" stroke="#14263A" stroke-width="2.5" stroke-linecap="round"/><path d="M50 34c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
   eraser: () => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><rect x="19" y="10" width="22" height="42" rx="6" fill="#F7A6B9" stroke="#14263A" stroke-width="2.5"/><path d="M19 32h22v14a6 6 0 0 1-6 6H25a6 6 0 0 1-6-6z" fill="#5CC4F0" stroke="#14263A" stroke-width="2.5"/></g></svg>`
 };
 function crayonSwatch(c, name) {
@@ -674,6 +677,7 @@ toolBtns.forEach(b => b.addEventListener('click', () => {
 const sizesEl = $('#sizes');
 function buildSizes() {
   sizesEl.innerHTML = '';
+  sizesEl.style.visibility = tool === 'fill' ? 'hidden' : '';   // one tap fills the whole space: no sizes
   DOT.forEach((d, i) => {
     const b = document.createElement('button');
     b.className = 'size'; b.setAttribute('aria-label', ['Small', 'Medium', 'Big'][i]);
@@ -804,6 +808,7 @@ function seg(ctx, a, c, b, w) {
   ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(c.x, c.y, b.x, b.y); ctx.stroke();
 }
 function beginStroke(e) {
+  if (tool === 'fill') { fillAt(toCanvas(e)); return; }
   pushUndo();
   const p = toCanvas(e), w = widthFor(e);
   setupLiveLook();
@@ -924,6 +929,61 @@ board.addEventListener('wheel', e => {   // mouse / trackpad zoom on computers
   const px = (e.clientX - ox - view.tx) / view.z, py = (e.clientY - oy - view.ty) / view.z;
   view.z = z; view.tx = e.clientX - ox - px * z; view.ty = e.clientY - oy - py * z; applyView();
 }, { passive: false });
+
+/* ---------- Fill with one tap: the space between the black lines takes the color ---------- */
+let lineMap = null, lineMapFor = null;
+function lineBarrier() {
+  // 1 = black line (a wall the color can't cross). Built once per picture.
+  if (lineMapFor === current.id && lineMap && lineMap.length === W * H) return lineMap;
+  lineMap = new Uint8Array(W * H); lineMapFor = current.id;
+  if (current.src && lines.naturalWidth) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(lines, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data;
+    for (let i = 0, j = 3; i < lineMap.length; i++, j += 4) if (d[j] > 90) lineMap[i] = 1;
+  }
+  return lineMap;
+}
+function fillAt(pt) {
+  const x0 = Math.floor(pt.x), y0 = Math.floor(pt.y);
+  if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+  const wall = lineBarrier();
+  if (wall[y0 * W + x0]) return;                      // tapped right on a line
+  const img = pctx.getImageData(0, 0, W, H), px = img.data;
+  // on the blank page there are no lines: fill the area of the same color, like a real paint bucket
+  const blank = !current.src, si = (y0 * W + x0) * 4;
+  const sr = px[si], sg = px[si + 1], sb = px[si + 2], sa = px[si + 3];
+  const same = i => { const k = i * 4; return Math.abs(px[k + 3] - sa) < 40 && (sa < 40 || (Math.abs(px[k] - sr) + Math.abs(px[k + 1] - sg) + Math.abs(px[k + 2] - sb) < 60)); };
+  const ok = i => !wall[i] && (!blank || same(i));
+  const seen = new Uint8Array(W * H), stack = [y0 * W + x0]; seen[y0 * W + x0] = 1;
+  let count = 0;
+  while (stack.length) {                              // scanline flood fill
+    const i = stack.pop(); const y = (i / W) | 0; let l = i, r = i;
+    while (l % W > 0 && !seen[l - 1] && ok(l - 1)) { l--; seen[l] = 1; }
+    while ((r + 1) % W > 0 && !seen[r + 1] && ok(r + 1)) { r++; seen[r] = 1; }
+    for (let k = l; k <= r; k++) {
+      seen[k] = 2; count++;
+      if (y > 0 && !seen[k - W] && ok(k - W)) { seen[k - W] = 1; stack.push(k - W); }
+      if (y < H - 1 && !seen[k + W] && ok(k + W)) { seen[k + W] = 1; stack.push(k + W); }
+    }
+  }
+  if (!count) return;
+  pushUndo();
+  const col = parseInt(color.slice(1), 16), cr = col >> 16 & 255, cg = col >> 8 & 255, cb = col & 255;
+  const put = k => { const q = k * 4; px[q] = cr; px[q + 1] = cg; px[q + 2] = cb; px[q + 3] = 255; };
+  // color the space, then grow it 2 px under the lines so no white halo is left next to them
+  for (let k = 0; k < seen.length; k++) if (seen[k] === 2) put(k);
+  if (!blank) for (let pass = 0; pass < 2; pass++) {
+    const edge = [];
+    for (let k = 0; k < seen.length; k++) if (seen[k] === 2) {
+      const n = [k - 1, k + 1, k - W, k + W];
+      for (const m of n) if (m >= 0 && m < seen.length && wall[m] && seen[m] !== 2) edge.push(m);
+    }
+    for (const m of edge) { seen[m] = 2; put(m); }
+  }
+  pctx.putImageData(img, 0, 0);
+  autosave();
+}
 
 /* ---------- Undo ---------- */
 function pushUndo() {
