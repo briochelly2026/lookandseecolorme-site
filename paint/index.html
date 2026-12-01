@@ -239,6 +239,8 @@ button{font:inherit;color:inherit}
 @media (min-width:700px){.scrim{align-items:center}}
 .sheet{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);width:min(560px,100%);max-height:calc(100% - 20px);overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .sheet{position:relative}
+.music-btn .mute{display:none}.music-btn[aria-pressed=false] .mute{display:inline}.music-btn[aria-pressed=false]{color:#9aa6b0}
+.home-music{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:2}
 .pics-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn .bi{width:20px;height:20px;vertical-align:-4px;margin-right:2px}
 .ering{position:fixed;left:0;top:0;border:3px solid var(--ink);border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:6;transform:translate(-50%,-50%)}
@@ -359,6 +361,7 @@ button{font:inherit;color:inherit}
 
 <!-- Home / welcome -->
 <section class="home" id="home" aria-label="Welcome">
+  <button class="ibtn music-btn home-music" data-music aria-label="Music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="mute" d="M3 3l18 18"/></svg></button>
   <div class="home-in">
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
@@ -402,7 +405,7 @@ button{font:inherit;color:inherit}
   <div class="sheet">
     <button class="sheet-x" data-close aria-label="Close">&times;</button>
     <h2 id="picsTitle">Pick a picture!</h2>
-    <p class="pics-nav"><button class="btn teal small" id="picsHome"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Home</button> <button class="btn sun small" id="picsArt">See my art</button></p>
+    <p class="pics-nav"><button class="btn teal small" id="picsHome"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Home</button> <button class="btn sun small" id="picsArt">See my art</button> <button class="ibtn music-btn" data-music aria-label="Music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="mute" d="M3 3l18 18"/></svg></button></p>
     <p>Paint anywhere you like, even outside the lines.</p>
     <h3 class="sec">Free pictures</h3>
     <div class="picks" id="picksFree"></div>
@@ -703,9 +706,66 @@ function play(src, then) {
     if (voiceAudio) { voiceAudio.onended = null; voiceAudio.pause(); }
     try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
     const a = voiceAudio = new Audio(src);
-    a.onended = () => { if (then && voiceAudio === a) then(); };
+    music.volume = 0.06;   // Mia's voice above the song
+    a.onended = () => { if (voiceAudio === a) music.volume = 0.16; if (then && voiceAudio === a) then(); };
     a.play().catch(() => {});
   } catch (_) {}
+}
+/* ---------- Sounds: Mia's song softly in the background (button to turn it off) + crayon sounds ---------- */
+const music = new Audio('voice/music-loop.mp3'); music.loop = true; music.volume = 0.16;
+let musicOn = (() => { try { return localStorage.getItem('colorme-music') !== 'off'; } catch (_) { return true; } })();
+function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $('#sheetWelcome').classList.contains('on'); }
+function syncMusic() {
+  document.querySelectorAll('[data-music]').forEach(b => b.setAttribute('aria-pressed', musicOn));
+  const want = musicOn && !videoPlaying() && !document.hidden;
+  if (want && music.paused) music.play().catch(() => {}); else if (!want && !music.paused) music.pause();
+}
+document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', e => {
+  e.stopPropagation(); musicOn = !musicOn; try { localStorage.setItem('colorme-music', musicOn ? 'on' : 'off'); } catch (_) {} syncMusic();
+}));
+// browsers only allow sound after the first tap
+document.addEventListener('pointerdown', () => { syncMusic(); fx(); }, { once: true, capture: true });
+document.addEventListener('visibilitychange', syncMusic);
+// sheets open and close all the time: keep the music off while a video plays
+new MutationObserver(syncMusic).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+let audioCtx = null, noiseBuf = null, scratch = null;
+function fx() {
+  if (!audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (_) { audioCtx = null; }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+const SCRATCH = { crayon: ['bandpass', 2600, 0.9, 0.22], marker: ['bandpass', 1300, 1.6, 0.12], paint: ['lowpass', 700, 0.7, 0.2], eraser: ['lowpass', 1800, 0.7, 0.12] };
+function scratchStart() {
+  const ac = fx(), cfg = SCRATCH[tool]; if (!ac || !cfg) return;
+  const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = ac.createBiquadFilter(); f.type = cfg[0]; f.frequency.value = cfg[1]; f.Q.value = cfg[2];
+  const g = ac.createGain(); g.gain.value = 0;
+  src.connect(f).connect(g).connect(ac.destination); src.start();
+  scratch = { src, g, max: cfg[3], last: null };
+}
+function scratchMove(p) {
+  if (!scratch) return;
+  const t = performance.now(), l = scratch.last; scratch.last = { p, t };
+  if (!l) return;
+  const speed = Math.hypot(p.x - l.p.x, p.y - l.p.y) / Math.max(8, t - l.t);   // canvas px per ms
+  scratch.g.gain.setTargetAtTime(Math.min(1, speed / 1.5) * scratch.max, audioCtx.currentTime, 0.03);
+}
+function scratchStop() {
+  if (!scratch) return; const s = scratch; scratch = null;
+  s.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04); setTimeout(() => { try { s.src.stop(); } catch (_) {} }, 250);
+}
+function bloop() {   // the paint bucket's pour
+  const ac = fx(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.18);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.32);
 }
 function mia(line, then) { play('voice/say-' + line + '.mp3', then); }
 function slug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -821,6 +881,7 @@ function beginStroke(e) {
   const off = new DOMMatrix().translate(Math.random() * 512, Math.random() * 512);
   ['crayon'].forEach(k => { try { pattern(k).setTransform(off); } catch (_) {} });
   stroke = { id: e.pointerId, ctx, last: p, mid: p, w, moved: false };
+  scratchStart();
   // a dot for a single tap
   seg(ctx, p, p, { x: p.x + 0.1, y: p.y + 0.1 }, w); grow(p.x, p.y, w); schedule();
 }
@@ -833,6 +894,7 @@ function moveStroke(e) {
     grow(s.last.x, s.last.y, Math.max(s.w, w)); grow(mid.x, mid.y, Math.max(s.w, w));
     s.mid = mid; s.last = p; s.w = w; s.moved = true;
   }
+  scratchMove(stroke.last);
   schedule();
 }
 function schedule() { if (!raf) raf = requestAnimationFrame(flush); }
@@ -857,6 +919,7 @@ function flush() {
   dirty = null;
 }
 function endStroke(commit) {
+  scratchStop();
   if (!stroke) return;
   if (raf) { cancelAnimationFrame(raf); raf = 0; flush(); }
   stroke.ctx.restore();
@@ -982,6 +1045,7 @@ function fillAt(pt) {
     for (const m of edge) { seen[m] = 2; put(m); }
   }
   pctx.putImageData(img, 0, 0);
+  bloop();
   autosave();
 }
 
