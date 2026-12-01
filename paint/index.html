@@ -106,6 +106,16 @@ button{font:inherit;color:inherit}
 .fig img{width:62px;height:62px;object-fit:contain}
 .fig span{font:600 14px/1.1 Fredoka,system-ui,sans-serif}
 .fig[aria-pressed="true"]{background:#E3F6E8;border-color:#2E9E4F}
+.mia-dance{width:min(46vw,220px);aspect-ratio:1;border-radius:50%;border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink);object-fit:cover;background:#bfe6e6;flex:none;animation:markin .6s cubic-bezier(.2,1.6,.4,1)}
+/* a friend found: sparkles burst out, the friend jumps out of the picture and dances, its card wiggles */
+.spark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:5;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:spark .9s ease-out forwards}
+@keyframes spark{0%{transform:translate(0,0) scale(.3) rotate(0)}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(200deg);opacity:0}}
+.hero{position:fixed;left:50%;top:42%;width:min(46vw,230px);z-index:30;pointer-events:none;transform:translate(-50%,-50%);animation:hero 1.9s ease-in-out forwards}
+.hero img{width:100%;display:block;filter:drop-shadow(0 6px 0 rgba(20,38,58,.25));animation:boogie .38s ease-in-out 5 alternate}
+.hero span{display:block;margin:6px auto 0;width:max-content;max-width:80vw;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 16px;font:700 24px/1.2 Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink)}
+@keyframes hero{0%{transform:translate(-50%,-50%) scale(0)}15%{transform:translate(-50%,-50%) scale(1.15)}25%,80%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+@keyframes boogie{0%{transform:rotate(-12deg) translateY(0)}100%{transform:rotate(12deg) translateY(-14px)}}
+.fig.dance{animation:boogie .3s ease-in-out 4 alternate}
 .confetti{position:fixed;top:-20px;width:10px;height:16px;border-radius:3px;z-index:9999;pointer-events:none;animation:fall 2.6s ease-in forwards}
 @keyframes fall{to{top:105vh;opacity:.8}}
 .fig[aria-pressed="true"]::after{content:"";position:absolute;top:-9px;right:-9px;width:28px;height:28px;border-radius:50%;background:#2E9E4F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/18px no-repeat;border:2px solid var(--ink)}
@@ -481,7 +491,7 @@ button{font:inherit;color:inherit}
 <!-- Picture finished -->
 <div class="scrim" id="sheetWin" role="dialog" aria-modal="true" aria-labelledby="winTitle">
   <div class="sheet">
-    <div class="cheer"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="winTitle">You found them all!<br>Shall we do the next one?</div></div>
+    <div class="cheer"><video class="mia-dance" id="winDance" src="img/mia-dance.mp4" poster="img/mia-dance.jpg" playsinline preload="auto"></video><div class="bubble" id="winTitle">You found them all!<br>Shall we do the next one?</div></div>
     <div class="big" id="winBtns"></div>
   </div>
 </div>
@@ -714,7 +724,7 @@ function play(src, then) {
 /* ---------- Sounds: Mia's song softly in the background (button to turn it off) + crayon sounds ---------- */
 const music = new Audio('voice/music-loop.mp3'); music.loop = true; music.volume = 0.16;
 let musicOn = (() => { try { return localStorage.getItem('colorme-music') !== 'off'; } catch (_) { return true; } })();
-function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $('#sheetWelcome').classList.contains('on'); }
+function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $('#sheetWelcome').classList.contains('on') || $('#sheetWin').classList.contains('on'); }
 function syncMusic() {
   document.querySelectorAll('[data-music]').forEach(b => b.setAttribute('aria-pressed', musicOn));
   const want = musicOn && !videoPlaying() && !document.hidden;
@@ -1066,7 +1076,7 @@ $('#btnUndo').addEventListener('click', () => undo());
 
 /* ---------- Sheets ---------- */
 function openSheet(id) { $(id).classList.add('on'); }
-function closeSheets() { const wv = document.getElementById('welcomeVid'); if (wv) wv.pause(); document.querySelectorAll('.scrim').forEach(s => s.classList.remove('on')); if (gateCancel) { const g = gateCancel; gateCancel = null; g(); } }
+function closeSheets() { const wv = document.getElementById('welcomeVid'); if (wv) wv.pause(); $('#winDance').pause(); document.querySelectorAll('.scrim').forEach(s => s.classList.remove('on')); if (gateCancel) { const g = gateCancel; gateCancel = null; g(); } }
 document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) closeSheets(); }));
 $('#btnClear').addEventListener('click', () => openSheet('#sheetClear'));
 $('#doClear').addEventListener('click', () => { pushUndo(); pctx.clearRect(0, 0, W, H); autosave(); closeSheets(); });
@@ -1260,6 +1270,7 @@ function foundIt(i) {
   const list = foundList(); list.push(i); setFound(list);
   say(current.figs[i]);
   renderFind();
+  hooray(i);
   if (list.length >= current.figs.length) setTimeout(celebrate, 1000);   // all found: Mia cheers on her own, no button to press
 }
 function enterFind() {
@@ -1321,10 +1332,43 @@ function showParade(first) {
 }
 function startParade() { if (!finding()) return; parade = 0; closeSheets(); openSheet('#sheetParade'); showParade(true); }
 $('#paradeSay').addEventListener('click', () => say(current.figs[parade]));
+function hooray(i) {
+  const f = current.figs[i];
+  // sparkles around the friend in the picture (or in the middle when it has no spot)
+  const [x, y, w, h] = f.boxes[0] || [0.4, 0.4, 0.2, 0.2];
+  const cols = ['#E5322D', '#FF8F1F', '#FEC621', '#9BD14B', '#1FA6B1', '#5CC4F0', '#7E57C2', '#F79BC0'];
+  for (let k = 0; k < 30; k++) {
+    const sp = document.createElement('i'); sp.className = 'spark';
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 110;
+    sp.style.left = (x + w / 2) * 100 + '%'; sp.style.top = (y + h / 2) * 100 + '%';
+    sp.style.setProperty('--dx', Math.cos(a) * d + 'px'); sp.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    sp.style.background = cols[k % cols.length]; sp.style.animationDelay = Math.random() * 0.15 + 's';
+    marks.appendChild(sp); setTimeout(() => sp.remove(), 1200);
+  }
+  // the friend jumps out and dances for a moment
+  document.querySelectorAll('.hero').forEach(el => el.remove());
+  const hero = document.createElement('div'); hero.className = 'hero';
+  hero.innerHTML = `<img src="${f.img}" alt=""><span>${f.name}!</span>`;
+  document.body.appendChild(hero); setTimeout(() => hero.remove(), 2000);
+  const card = figsEl.children[i]; if (card) card.classList.add('dance');
+  chime();
+}
+function chime() {   // a happy little tune
+  const ac = fx(); if (!ac) return;
+  [523, 659, 784, 1047].forEach((hz, k) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + k * 0.09;
+    o.type = 'triangle'; o.frequency.value = hz;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.4);
+  });
+}
 function celebrate() {
   if (!finding()) return;
   $('#winTitle').innerHTML = ''; $('#winTitle').append(`You found them all${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'Shall we do the next one?');
-  closeSheets(); finishButtons($('#winBtns')); openSheet('#sheetWin'); mia('found-all'); confetti();
+  closeSheets(); finishButtons($('#winBtns')); openSheet('#sheetWin'); confetti();
+  // Mia says it, then dances to her song
+  const dv = $('#winDance'); dv.currentTime = 0; dv.pause();
+  mia('found-all', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
 }
 function confetti() {
   const cols = ['#E5322D', '#FF8F1F', '#FEC621', '#2E9E4F', '#1FA6B1', '#2F73AF', '#7E57C2', '#F79BC0'];
