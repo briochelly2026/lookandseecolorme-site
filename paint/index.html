@@ -131,7 +131,19 @@ button{font:inherit;color:inherit}
 .findbar b small{display:block;font:600 15px/1.2 Fredoka,system-ui,sans-serif;color:var(--ink);opacity:.8}
 .findbar .count{flex:none;font:700 20px/1 Fredoka,system-ui,sans-serif;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 12px}
 .findbar .x{flex:none;border:0;background:none;font:700 32px/1 Fredoka,system-ui,sans-serif;width:40px;height:40px;cursor:pointer;color:var(--ink)}
-.app.finding .findbar{display:flex}
+.app.finding .findbar:not(.guidebar){display:flex}
+/* Step by step: one part of the drawing lights up at a time */
+#guide{pointer-events:none;z-index:2;display:none;animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{opacity:1}to{opacity:.7}}
+.app.guided #guide{display:block}
+.guidebar{background:#BFE9EC}
+.app.guided .guidebar{display:flex}
+.app.guided .done-btn{display:none}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px}
+.mode{border:3px solid var(--ink);border-radius:20px;background:#fff;box-shadow:0 4px 0 var(--ink);padding:14px 10px;cursor:pointer;font:700 20px/1.15 Fredoka,system-ui,sans-serif;color:var(--ink);display:grid;gap:8px;justify-items:center}
+.mode small{font:600 14px/1.2 Fredoka,system-ui,sans-serif;color:var(--muted)}
+.mode .em{font-size:44px;line-height:1}
+.mode.step{background:#FEF6DA}
 .app.finding .tools,.app.finding .colors,.app.finding .done-btn{display:none}
 .marks{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}
 .app.finding .marks{display:block}
@@ -320,8 +332,15 @@ button{font:inherit;color:inherit}
       <canvas id="paint"></canvas>
       <div class="ering" id="ering" hidden></div>
       <canvas id="live"></canvas>
+      <canvas id="guide"></canvas>
       <img id="lines" alt="" draggable="false">
       <div class="marks" id="marks"></div>
+    </div>
+    <div class="findbar guidebar" id="guideBar" role="status">
+      <svg class="lupa" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#FEC621" stroke="#14263A" stroke-width="2" stroke-linejoin="round"/></svg>
+      <b id="guideText">Color the bright part!<small id="guideSub">Step 1</small></b>
+      <span class="count" id="guideCount">0/0</span>
+      <button class="x" id="guideExit" aria-label="Back to free painting">&times;</button>
     </div>
     <div class="findbar" id="findBar" role="status">
       <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="#14263A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5" fill="#fff"/><path d="m15.5 15.5 5 5"/><circle cx="8.6" cy="10" r="1.1" fill="#14263A" stroke="none"/><circle cx="12.4" cy="10" r="1.1" fill="#14263A" stroke="none"/></svg>
@@ -407,6 +426,17 @@ button{font:inherit;color:inherit}
     <div class="big"><button class="btn" id="parentsRestore">Restore purchases</button></div>
     <p class="note" id="parentsMsg"></p>
     <p class="note"><button class="btn" data-close style="min-height:44px;font-size:16px">Done</button></p>
+  </div>
+</div>
+
+<!-- How shall we paint? -->
+<div class="scrim" id="sheetMode" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
+  <div class="sheet">
+    <h2 id="modeTitle">How do you want to paint?</h2>
+    <div class="modes">
+      <button class="mode step" id="modeStep"><span class="em">&#11088;</span>Step by step<small>One part at a time</small></button>
+      <button class="mode" id="modeFree"><span class="em">&#127912;</span>Free painting<small>Paint anywhere you like</small></button>
+    </div>
   </div>
 </div>
 
@@ -812,9 +842,9 @@ let fit = { x: 0, y: 0, s: 1, cssW: 0, cssH: 0 };
 let view = { z: 1, tx: 0, ty: 0 };
 function layout() {
   const r = board.getBoundingClientRect(); const pad = 14;
-  const finding = app.classList.contains('finding');
-  const side = finding && innerWidth > innerHeight && innerHeight <= 520 ? 230 : 0;   // phone sideways: friends column on the right
-  const top = finding && !side ? $('#findBar').offsetHeight + 20 : pad;
+  const finding = app.classList.contains('finding'), guided = app.classList.contains('guided');
+  const side = (finding || guided) && innerWidth > innerHeight && innerHeight <= 520 ? 230 : 0;   // phone sideways: friends column on the right
+  const top = finding && !side ? $('#findBar').offsetHeight + 20 : guided && !side ? $('#guideBar').offsetHeight + 20 : pad;
   const bot = finding && !side ? (tray.hidden ? pad : tray.offsetHeight + 20) : pad;   // room for the friends tray
   const aw = r.width - pad * 2 - side, ah = r.height - top - bot;
   const cssW = Math.max(50, Math.min(aw, ah * W / H)); const cssH = cssW * H / W;
@@ -879,6 +909,7 @@ function seg(ctx, a, c, b, w) {
 }
 function beginStroke(e) {
   if (tool === 'fill') { fillAt(toCanvas(e)); return; }
+  if (guide && tool !== 'eraser' && !inStep(toCanvas(e))) { missAt(e, 'Color the bright part!'); return; }
   pushUndo();
   const p = toCanvas(e), w = widthFor(e);
   setupLiveLook();
@@ -935,9 +966,11 @@ function endStroke(commit) {
   stroke.ctx.restore();
   if (commit) {
     if (tool === 'marker') {
+      if (guide) clipToStep(lctx);
       pctx.save(); pctx.globalAlpha = 0.72; pctx.globalCompositeOperation = 'multiply';
       pctx.drawImage(live, 0, 0); pctx.restore();
     } else if (tool !== 'eraser') {
+      if (guide) clipToStep(lctx);
       pctx.drawImage(live, 0, 0);
     }
   } else {
@@ -945,7 +978,7 @@ function endStroke(commit) {
   }
   lctx.clearRect(0, 0, W, H); mctx.clearRect(0, 0, W, H);
   stroke = null;
-  if (commit) autosave();
+  if (commit) { autosave(); if (guide) checkStep(); }
 }
 
 board.addEventListener('pointerdown', e => {
@@ -1022,6 +1055,7 @@ function fillAt(pt) {
   if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
   const wall = lineBarrier();
   if (wall[y0 * W + x0]) return;                      // tapped right on a line
+  if (guide && !inStep(pt)) { missAt(null, 'Color the bright part!'); return; }
   const img = pctx.getImageData(0, 0, W, H), px = img.data;
   // on the blank page there are no lines: fill the area of the same color, like a real paint bucket
   const blank = !current.src, si = (y0 * W + x0) * 4;
@@ -1057,7 +1091,124 @@ function fillAt(pt) {
   pctx.putImageData(img, 0, 0);
   bloop();
   autosave();
+  if (guide) checkStep();
 }
+
+/* ---------- Step by step: the drawing is split into its big spaces; one lights up at a time ---------- */
+const guideCv = $('#guide'), gctx = guideCv.getContext('2d');
+const STEP_COLORS = ['Sky blue', 'Yellow', 'Coral', 'Green', 'Purple', 'Orange', 'Pink', 'Teal', 'Red', 'Blue', 'Lime', 'Berry'];
+let guide = null;   // { steps: [{ idx: Int32Array of pixels, mask: canvas, color }], at, label }
+function findSpaces() {
+  const wall = lineBarrier(), N = W * H, lab = new Int32Array(N), spaces = [];
+  const min = N * 0.006;
+  let id = 0;
+  for (let s0 = 0; s0 < N; s0++) {
+    if (wall[s0] || lab[s0]) continue;
+    id++; const px = [], stack = [s0]; lab[s0] = id;
+    while (stack.length) {
+      const i = stack.pop(); px.push(i); const x = i % W;
+      if (x > 0 && !wall[i - 1] && !lab[i - 1]) { lab[i - 1] = id; stack.push(i - 1); }
+      if (x < W - 1 && !wall[i + 1] && !lab[i + 1]) { lab[i + 1] = id; stack.push(i + 1); }
+      if (i >= W && !wall[i - W] && !lab[i - W]) { lab[i - W] = id; stack.push(i - W); }
+      if (i < N - W && !wall[i + W] && !lab[i + W]) { lab[i + W] = id; stack.push(i + W); }
+    }
+    if (px.length >= min) spaces.push({ id, px });
+  }
+  spaces.sort((a, b) => b.px.length - a.px.length);
+  return spaces.slice(0, 10).map((sp, k) => {
+    const m = document.createElement('canvas'); m.width = W; m.height = H;
+    const mg = m.getContext('2d'), im = mg.createImageData(W, H), d = im.data;
+    for (const i of sp.px) d[i * 4 + 3] = 255;
+    // grow 3 px under the black lines so no white rim is left next to them
+    for (let pass = 0; pass < 3; pass++) {
+      const add = [];
+      for (const i of sp.px) for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && wall[j] && !d[j * 4 + 3]) add.push(j);
+      for (const j of add) { d[j * 4 + 3] = 255; sp.px.push(j); }
+    }
+    mg.putImageData(im, 0, 0);
+    return { px: sp.px, mask: m, color: null };
+  }).map((st, k, all) => {
+    // a sensible color: sky on top, sand at the bottom, the rest from the crayon box without repeating
+    let top = 0, bot = 0; for (let q = 0; q < st.px.length; q += 31) { const y = (st.px[q] / W) | 0; if (y < 4) top++; if (y > H - 5) bot++; }
+    st.color = top ? 'Sky blue' : bot ? 'Yellow' : null; return st;
+  }).map((st, k, all) => {
+    if (!st.color) { const used = new Set(all.map(o => o.color)); st.color = STEP_COLORS.find(c => !used.has(c)) || STEP_COLORS[k % STEP_COLORS.length]; }
+    return st;
+  });
+}
+function startGuide() {
+  closeSheets(); exitFind();
+  const steps = findSpaces();
+  if (!steps.length) return;
+  guide = { steps, at: -1 };
+  guideCv.width = W; guideCv.height = H;
+  app.classList.add('guided'); layout();
+  nextStep();
+}
+function stopGuide() { guide = null; app.classList.remove('guided'); gctx.clearRect(0, 0, guideCv.width, guideCv.height); layout(); }
+function nextStep() {
+  // skip spaces that are already colored
+  do { guide.at++; } while (guide.at < guide.steps.length && covered(guide.steps[guide.at]) >= 0.7);
+  if (guide.at >= guide.steps.length) { finishGuide(); return; }
+  const st = guide.steps[guide.at];
+  gctx.clearRect(0, 0, W, H);
+  gctx.globalCompositeOperation = 'source-over'; gctx.fillStyle = 'rgba(20,38,58,.32)'; gctx.fillRect(0, 0, W, H);
+  gctx.globalCompositeOperation = 'destination-out'; gctx.drawImage(st.mask, 0, 0);
+  gctx.globalCompositeOperation = 'source-over';
+  $('#guideText').firstChild.textContent = `${st.color}!`;
+  $('#guideSub').textContent = 'Color the bright part';
+  $('#guideCount').textContent = `${guide.at + 1}/${guide.steps.length}`;
+  const sw = colorsEl.querySelector(`.sw[aria-label="${st.color}"]`) || [...colorsEl.querySelectorAll('.sw')].find(x => (x.getAttribute('aria-label') || x.textContent || '').includes(st.color));
+  if (sw) { sw.click(); sw.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+}
+function inStep(p) {
+  const st = guide && guide.steps[guide.at]; if (!st) return true;
+  const x = Math.floor(p.x), y = Math.floor(p.y); if (x < 0 || y < 0 || x >= W || y >= H) return false;
+  return st.mask.getContext('2d').getImageData(x, y, 1, 1).data[3] > 0;
+}
+function clipToStep(ctx) {
+  const st = guide.steps[guide.at]; if (!st) return;
+  ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = 1; ctx.drawImage(st.mask, 0, 0); ctx.restore();
+}
+function covered(st) {
+  const d = pctx.getImageData(0, 0, W, H).data; let n = 0;
+  for (let k = 0; k < st.px.length; k += 7) if (d[st.px[k] * 4 + 3] > 30) n++;
+  return n / Math.ceil(st.px.length / 7);
+}
+let stepBusy = false;
+function checkStep() {
+  const st = guide && guide.steps[guide.at]; if (!st || stepBusy) return;
+  if (covered(st) < 0.7) return;
+  stepBusy = true;
+  // a star bursts out of the space and Mia cheers, then the next part lights up
+  const d = pctx.getImageData(0, 0, W, H); let sx = 0, sy = 0, c = 0;
+  for (let k = 0; k < st.px.length; k += 50) { sx += st.px[k] % W; sy += (st.px[k] / W) | 0; c++; }
+  const cx = sx / c / W, cy = sy / c / H, cols = ['#FEC621', '#FF6245', '#1FA6B1', '#CE2967', '#9BD14B'];
+  for (let k = 0; k < 24; k++) {
+    const sp = document.createElement('i'); sp.className = 'spark';
+    const a = Math.random() * Math.PI * 2, dd = 60 + Math.random() * 100;
+    sp.style.left = cx * 100 + '%'; sp.style.top = cy * 100 + '%';
+    sp.style.setProperty('--dx', Math.cos(a) * dd + 'px'); sp.style.setProperty('--dy', Math.sin(a) * dd + 'px');
+    sp.style.background = cols[k % cols.length];
+    stepFx.appendChild(sp); setTimeout(() => sp.remove(), 1100);
+  }
+  chime(); mia('good-job');
+  setTimeout(() => { stepBusy = false; if (guide) nextStep(); }, 1300);
+}
+const stepFx = document.createElement('div'); stepFx.className = 'marks'; stepFx.style.display = 'block'; $('#stage').appendChild(stepFx);
+function finishGuide() {
+  stopGuide();
+  $('#winTitle').innerHTML = ''; $('#winTitle').append(`You did it${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'What a beautiful picture!');
+  closeSheets(); finishButtons($('#winBtns'));
+  if ((current.figs || []).length) $('#winBtns').prepend(bigBtn('Find my friends!', 'green', enterFind));
+  openSheet('#sheetWin'); confetti();
+  const dv = $('#winDance'); dv.currentTime = 0;
+  mia('good-job', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
+}
+$('#modeStep').addEventListener('click', startGuide);
+$('#modeFree').addEventListener('click', () => { stopGuide(); closeSheets(); });
+$('#guideExit').addEventListener('click', stopGuide);
+$('#guideBar').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ---------- Undo ---------- */
 function pushUndo() {
@@ -1093,6 +1244,7 @@ function pickButton(p) {
   b.addEventListener('click', async () => {
     if (!open) { openShop(p); return; }
     closeSheets(); await openPicture(p);
+    if (p.src) openSheet('#sheetMode');   // step by step or free
   });
   return b;
 }
@@ -1719,6 +1871,7 @@ $('#btnHome').addEventListener('click', () => { closeSheets(); showHome(); });
 
 /* ---------- Open a picture ---------- */
 async function openPicture(p) {
+  if (guide) stopGuide();
   if (saveTimer) { clearTimeout(saveTimer); await new Promise(r => paint.toBlob(b => idb('readwrite', s => s.put(b, current.id)).then(r, r), 'image/png')); saveTimer = 0; }
   if (!unlocked(p)) p = PICTURES.find(unlocked) || BLANK;
   current = p; remember(); app.classList.remove('finding'); tray.hidden = true; renderFind();
