@@ -152,7 +152,7 @@ button{font:inherit;color:inherit}
 .watch{grid-template-columns:repeat(2,1fr)!important}
 .vthumb{position:relative;display:block;width:100%;aspect-ratio:16/10;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
 .vthumb img{width:100%;height:100%;object-fit:cover;aspect-ratio:auto;border:0;border-radius:0}
-.vthumb i{position:absolute;left:50%;top:50%;width:54px;height:40px;transform:translate(-50%,-50%);background:#FF0033 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l8 5-8 5z' fill='white'/%3E%3C/svg%3E") center/26px no-repeat;border-radius:12px;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.vthumb i{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 7l8 5-8 5z' fill='white'/%3E%3C/svg%3E") center/28px no-repeat;border:3px solid #fff;border-radius:50%;box-shadow:0 3px 0 var(--ink)}
 .wframe{position:relative;width:min(100%,46vh,340px);aspect-ratio:9/16;margin:0 auto 12px;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:#FFF8EE}
 .wframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vframe{position:relative;width:100%;aspect-ratio:16/9;border:3px solid var(--ink);border-radius:14px;overflow:hidden;background:#000;margin-bottom:12px}
@@ -234,11 +234,13 @@ button{font:inherit;color:inherit}
   .fig{width:86px}.fig img{width:50px;height:50px}
 }
 /* Sheets */
-.scrim{position:fixed;inset:0;background:rgba(20,38,58,.45);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.scrim{position:fixed;inset:0;background:rgba(20,38,58,.45);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 12px calc(12px + env(safe-area-inset-left))}
 .scrim.on{display:flex}
 @media (min-width:700px){.scrim{align-items:center}}
 .sheet{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:0 6px 0 var(--ink);width:min(560px,100%);max-height:calc(100% - 20px);overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .sheet{position:relative}
+.pics-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn .bi{width:20px;height:20px;vertical-align:-4px;margin-right:2px}
 .sheet-x{position:sticky;top:0;float:right;margin:-6px -6px 0 0;width:48px;height:48px;border:3px solid var(--ink);border-radius:50%;background:#fff;font:700 30px/1 Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink);z-index:2}
 .sheet h2{margin:0 0 4px;font:700 24px/1.15 Fredoka,system-ui,sans-serif}
 .sheet p{margin:0 0 14px;color:var(--muted);font-size:15px}
@@ -292,6 +294,7 @@ button{font:inherit;color:inherit}
       <img class="word" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     </a>
     <div class="actions">
+      <button class="ibtn" id="btnHome" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
       <button class="ibtn pics" id="btnPics" aria-label="Pick a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></button>
       <button class="ibtn" id="btnUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button class="ibtn" id="btnClear" aria-label="Start over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>
@@ -396,7 +399,7 @@ button{font:inherit;color:inherit}
   <div class="sheet">
     <button class="sheet-x" data-close aria-label="Close">&times;</button>
     <h2 id="picsTitle">Pick a picture!</h2>
-    <p><button class="btn sun small" id="picsArt">See my art</button></p>
+    <p class="pics-nav"><button class="btn teal small" id="picsHome"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Home</button> <button class="btn sun small" id="picsArt">See my art</button></p>
     <p>Paint anywhere you like, even outside the lines.</p>
     <h3 class="sec">Free pictures</h3>
     <div class="picks" id="picksFree"></div>
@@ -1342,7 +1345,7 @@ function checkBirthday() {
   // the name is shown, not spoken: a device voice saying it sounds robotic (Mia's recorded voice says the greetings)
 }
 
-/* ---------- Watch Mia: her YouTube videos, played inside the app ---------- */
+/* ---------- Watch Mia: her videos (YouTube player on the website, own video files in the store app) ---------- */
 document.querySelectorAll('.book.vid[data-list]').forEach(b => b.addEventListener('click', () => {
   const list = b.dataset.list;
   $('#videoTitle').textContent = b.querySelector('.bt').textContent;
@@ -1451,6 +1454,8 @@ async function openArt() {
   $('#artEmpty').hidden = art.length > 0;
 }
 $('#picsArt').addEventListener('click', openArt);
+$('#picsHome').addEventListener('click', () => { closeSheets(); showHome(); });
+$('#btnHome').addEventListener('click', () => { closeSheets(); showHome(); });
 
 /* ---------- Open a picture ---------- */
 async function openPicture(p) {
