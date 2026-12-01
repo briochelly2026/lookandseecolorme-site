@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Color Me! Paint · Look & See, Color Me!</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Paint freely with crayons, markers and colored pencils. Free, no ads, no sign-up. Your drawings stay on your device.">
+<meta name="description" content="Paint freely with crayons, markers and paint brushes. Free, no ads, no sign-up. Your drawings stay on your device.">
 <meta name="theme-color" content="#1FA6B1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -241,6 +241,7 @@ button{font:inherit;color:inherit}
 .sheet{position:relative}
 .pics-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .btn .bi{width:20px;height:20px;vertical-align:-4px;margin-right:2px}
+.ering{position:fixed;left:0;top:0;border:3px solid var(--ink);border-radius:50%;background:rgba(255,255,255,.35);box-shadow:0 0 0 2px #fff;pointer-events:none;z-index:6;transform:translate(-50%,-50%)}
 .sheet-x{position:sticky;top:0;float:right;margin:-6px -6px 0 0;width:48px;height:48px;border:3px solid var(--ink);border-radius:50%;background:#fff;font:700 30px/1 Fredoka,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink);z-index:2}
 .sheet h2{margin:0 0 4px;font:700 24px/1.15 Fredoka,system-ui,sans-serif}
 .sheet p{margin:0 0 14px;color:var(--muted);font-size:15px}
@@ -305,6 +306,7 @@ button{font:inherit;color:inherit}
   <main class="board" id="board">
     <div class="stage" id="stage">
       <canvas id="paint"></canvas>
+      <div class="ering" id="ering" hidden></div>
       <canvas id="live"></canvas>
       <img id="lines" alt="" draggable="false">
       <div class="marks" id="marks"></div>
@@ -327,7 +329,7 @@ button{font:inherit;color:inherit}
   <nav class="tools" id="tools" aria-label="Tools">
     <button class="tool" data-tool="crayon" aria-label="Crayon" aria-pressed="true"></button>
     <button class="tool" data-tool="marker" aria-label="Marker" aria-pressed="false"></button>
-    <button class="tool" data-tool="pencil" aria-label="Colored pencil" aria-pressed="false"></button>
+    <button class="tool" data-tool="paint" aria-label="Paint brush" aria-pressed="false"></button>
     <button class="tool" data-tool="eraser" aria-label="Eraser" aria-pressed="false"></button>
     <span class="sep"></span>
     <div class="sizes" id="sizes"></div>
@@ -591,12 +593,12 @@ const COLORS = [
 
 /* size presets in canvas pixels (canvas is 1200 px wide) */
 const SIZES = {
-  crayon: [14, 28, 48, 80],
-  marker: [10, 22, 40, 66],
-  pencil: [4, 8, 14, 24],
-  eraser: [18, 36, 64, 110]
+  crayon: [18, 40, 72],
+  marker: [12, 30, 56],
+  paint: [20, 44, 80],
+  eraser: [30, 64, 120]
 };
-const DOT = [8, 13, 19, 26];
+const DOT = [9, 16, 25];
 
 /* ---------- Elements ---------- */
 const $ = s => document.querySelector(s);
@@ -640,8 +642,7 @@ function makeGrain(size, cells, wFine, lo, hi, opacity) {
   return c;
 }
 const grains = {
-  crayon: makeGrain(512, [64, 160, 256], 0.35, 0.28, 0.62, 0.96),
-  pencil: makeGrain(256, [128, 256], 0.5, 0.3, 0.6, 0.9)
+  crayon: makeGrain(512, [64, 160, 256], 0.35, 0.28, 0.62, 0.96)
 };
 const patterns = {};
 function pattern(kind) {
@@ -653,7 +654,7 @@ function pattern(kind) {
 const TOOL_SVG = {
   crayon: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M23 22 30 6l7 16z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="21" y="21" width="18" height="40" rx="3" fill="${c}" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="29" width="18" height="18" fill="#fff" opacity=".85" stroke="#14263A" stroke-width="2"/><path d="M24 35h12M24 40h9" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/></g></svg>`,
   marker: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M26 16 28 5h4l2 11z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="23" y="15" width="14" height="9" rx="2" fill="#E9EEF2" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="23" width="18" height="38" rx="6" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="21" y="23" width="18" height="10" fill="${c}" stroke="#14263A" stroke-width="2.5"/></g></svg>`,
-  pencil: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M24 18 30 3l6 15z" fill="#F6D7A7" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><path d="M28 8 30 3l2 5z" fill="${c}" stroke="#14263A" stroke-width="1.5" stroke-linejoin="round"/><rect x="24" y="17" width="12" height="44" fill="${c}" stroke="#14263A" stroke-width="2.5"/><path d="M28 17v44M32 17v44" stroke="#14263A" stroke-width="1" opacity=".35"/></g></svg>`,
+  paint: c => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><path d="M30 3c5 6 7 11 7 15v4H23v-4c0-4 2-9 7-15z" fill="${c}" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/><rect x="22" y="21" width="16" height="9" rx="1.5" fill="#C9D3DA" stroke="#14263A" stroke-width="2.5"/><path d="M25 30h10l-2 31h-6z" fill="#F2B04A" stroke="#14263A" stroke-width="2.5" stroke-linejoin="round"/></g></svg>`,
   eraser: () => `<svg viewBox="0 0 60 60"><g transform="rotate(-38 30 30)"><rect x="19" y="10" width="22" height="42" rx="6" fill="#F7A6B9" stroke="#14263A" stroke-width="2.5"/><path d="M19 32h22v14a6 6 0 0 1-6 6H25a6 6 0 0 1-6-6z" fill="#5CC4F0" stroke="#14263A" stroke-width="2.5"/></g></svg>`
 };
 function crayonSwatch(c, name) {
@@ -675,10 +676,10 @@ function buildSizes() {
   sizesEl.innerHTML = '';
   DOT.forEach((d, i) => {
     const b = document.createElement('button');
-    b.className = 'size'; b.setAttribute('aria-label', ['Small', 'Medium', 'Big', 'Huge'][i]);
+    b.className = 'size'; b.setAttribute('aria-label', ['Small', 'Medium', 'Big'][i]);
     b.setAttribute('aria-pressed', i === sizeIdx);
     const dot = document.createElement('i');
-    const s = tool === 'pencil' ? Math.max(4, d * 0.6) : d;
+    const s = tool === 'paint' ? Math.min(30, d * 1.15) : d;
     dot.style.width = dot.style.height = s + 'px';
     dot.style.background = tool === 'eraser' ? '#fff' : color;
     dot.style.boxShadow = '0 0 0 2px #14263A';
@@ -766,6 +767,18 @@ function toCanvas(e) {
   const r = paint.getBoundingClientRect();
   return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
 }
+// the eraser shows a ring the size of what it rubs out, so kids see how much they erase
+const ering = $('#ering'); document.body.appendChild(ering);   // outside the zoomable board
+function showRing(e) {
+  if (tool !== 'eraser' || finding()) { ering.hidden = true; return; }
+  const r = paint.getBoundingClientRect(), d = SIZES.eraser[sizeIdx] * r.width / W;
+  ering.style.width = ering.style.height = d + 'px';
+  ering.style.left = e.clientX + 'px'; ering.style.top = e.clientY + 'px';
+  ering.hidden = false;
+}
+board.addEventListener('pointerdown', showRing);
+board.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pointers.size === 1) showRing(e); else ering.hidden = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => board.addEventListener(t, e => { if (e.pointerType !== 'mouse' || t === 'pointerleave') ering.hidden = true; }));
 function widthFor(e) {
   const base = SIZES[tool][sizeIdx];
   if (e.pointerType === 'pen' && e.pressure > 0) return base * (0.45 + e.pressure * 1.1);
@@ -777,14 +790,14 @@ function grow(x, y, w) {
   else { dirty.x0 = Math.min(dirty.x0, x - m); dirty.y0 = Math.min(dirty.y0, y - m); dirty.x1 = Math.max(dirty.x1, x + m); dirty.y1 = Math.max(dirty.y1, y + m); }
 }
 function setupLiveLook() {
-  // marker = transparent ink that gets darker where strokes overlap
-  if (tool === 'marker') { live.style.opacity = '0.62'; live.style.mixBlendMode = 'multiply'; }
+  // marker = bright see-through ink that gets darker where strokes overlap
+  if (tool === 'marker') { live.style.opacity = '0.72'; live.style.mixBlendMode = 'multiply'; }
   else { live.style.opacity = '1'; live.style.mixBlendMode = 'normal'; }
 }
 function strokeCtx() {
   if (tool === 'eraser') return pctx;
-  if (tool === 'marker') return lctx;
-  return mctx; // crayon / pencil draw a solid shape first, the grain is applied on top
+  if (tool === 'marker' || tool === 'paint') return lctx;   // paint = thick, solid and smooth
+  return mctx; // crayon draws a solid shape first, the grain is applied on top
 }
 function seg(ctx, a, c, b, w) {
   ctx.lineWidth = w;
@@ -801,7 +814,7 @@ function beginStroke(e) {
   else ctx.strokeStyle = color;
   // each stroke shifts the paper grain a little, so going over an area fills it in, like pressing a real crayon
   const off = new DOMMatrix().translate(Math.random() * 512, Math.random() * 512);
-  ['crayon', 'pencil'].forEach(k => { try { pattern(k).setTransform(off); } catch (_) {} });
+  ['crayon'].forEach(k => { try { pattern(k).setTransform(off); } catch (_) {} });
   stroke = { id: e.pointerId, ctx, last: p, mid: p, w, moved: false };
   // a dot for a single tap
   seg(ctx, p, p, { x: p.x + 0.1, y: p.y + 0.1 }, w); grow(p.x, p.y, w); schedule();
@@ -821,7 +834,7 @@ function schedule() { if (!raf) raf = requestAnimationFrame(flush); }
 function flush() {
   raf = 0;
   if (!dirty || !stroke) { dirty = null; return; }
-  if (tool === 'crayon' || tool === 'pencil') {
+  if (tool === 'crayon') {
     const x = Math.max(0, Math.floor(dirty.x0)), y = Math.max(0, Math.floor(dirty.y0));
     const w = Math.min(W, Math.ceil(dirty.x1)) - x, h = Math.min(H, Math.ceil(dirty.y1)) - y;
     if (w > 0 && h > 0) {
@@ -844,7 +857,7 @@ function endStroke(commit) {
   stroke.ctx.restore();
   if (commit) {
     if (tool === 'marker') {
-      pctx.save(); pctx.globalAlpha = 0.62; pctx.globalCompositeOperation = 'multiply';
+      pctx.save(); pctx.globalAlpha = 0.72; pctx.globalCompositeOperation = 'multiply';
       pctx.drawImage(live, 0, 0); pctx.restore();
     } else if (tool !== 'eraser') {
       pctx.drawImage(live, 0, 0);
@@ -1479,9 +1492,10 @@ async function openPicture(p) {
 
 /* ---------- Start ---------- */
 const prefs = recall();
+if (prefs.tool === 'pencil') prefs.tool = 'paint';
 if (prefs.tool && SIZES[prefs.tool]) tool = prefs.tool;
 if (prefs.color && COLORS.some(c => c[1] === prefs.color)) color = prefs.color;
-if (Number.isInteger(prefs.sizeIdx)) sizeIdx = Math.min(3, Math.max(0, prefs.sizeIdx));
+if (Number.isInteger(prefs.sizeIdx)) sizeIdx = Math.min(2, Math.max(0, prefs.sizeIdx));
 toolBtns.forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === tool));
 colorsEl.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === color));
 drawToolIcons(); buildSizes();
