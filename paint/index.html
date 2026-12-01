@@ -398,7 +398,7 @@ button{font:inherit;color:inherit}
     <button class="btn coral huge" id="homeGo">Let's color!</button>
     <h3 class="sec">My books</h3>
     <div class="shelf">
-      <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">3 free pictures</span></button>
+      <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">5 free pictures</span></button>
       <div class="book soon" aria-label="More books coming soon"><div class="soon-cover">?</div><span class="bt">More books</span><span class="badge gray">Coming soon</span></div>
     </div>
     <h3 class="sec">My art</h3>
@@ -597,9 +597,9 @@ button{font:inherit;color:inherit}
 'use strict';
 
 /* ---------- Content ---------- */
-// Pictures come from each book's book.json. The first three Ocean pictures are free; the rest unlock with the book.
+// Pictures come from each book's book.json. The first five Ocean pictures are free; the rest unlock with the book.
 const BOOKS = [{ id: 'ocean', dir: 'books/ocean/', product: 'ocean_animals_book', price: 'US$5.99' }];
-const FREE = new Set(['ocean01', 'ocean02', 'ocean03']);
+const FREE = new Set(['ocean01', 'ocean02', 'ocean03', 'ocean04', 'ocean05']);
 const BLANK = { id: 'blank', name: 'Blank page', src: null, figs: [] };
 let PICTURES = [BLANK];
 const DEMO_PURCHASES = false;   // preview builds set this to true: purchases are simulated, nothing is charged
@@ -1329,7 +1329,7 @@ const home = $('#home');
 function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
-  const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : '3 free pictures'; b.classList.toggle('ok', own);
+  const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : '5 free pictures'; b.classList.toggle('ok', own);
   home.classList.add('on');
   renderHomeArt(); renderKid();
   if (!kid().welcomed) { introOver.then(() => setTimeout(() => openWelcome(true), 300)); return; }
