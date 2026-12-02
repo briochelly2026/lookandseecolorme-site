@@ -447,6 +447,7 @@ button{font:inherit;color:inherit}
     <h2 id="picsTitle">Pick a picture!</h2>
     <p class="pics-nav"><button class="btn teal small" id="picsHome"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Home</button> <button class="btn sun small" id="picsArt">See my art</button> <button class="ibtn music-btn" data-music aria-label="Music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="mute" d="M3 3l18 18"/></svg></button></p>
     <p>Paint anywhere you like, even outside the lines.</p>
+    <div id="xmasSec" hidden><h3 class="sec">Christmas with Mia &#127876; <small>free</small></h3><div class="picks" id="picksXmas"></div></div>
     <h3 class="sec">Free pictures</h3>
     <div class="picks" id="picksFree"></div>
     <div class="sec-row"><h3 class="sec">Ocean Animals book <small id="oceanCount"></small></h3><button class="btn coral small" id="btnShopOcean">Unlock all</button></div>
@@ -599,6 +600,7 @@ button{font:inherit;color:inherit}
 /* ---------- Content ---------- */
 // Pictures come from each book's book.json. The first five Ocean pictures are free; the rest unlock with the book.
 const BOOKS = [{ id: 'ocean', dir: 'books/ocean/', product: 'ocean_animals_book', price: 'US$5.99' }];
+const FREE_SETS = [{ id: 'christmas', dir: 'books/christmas/' }];
 const FREE = new Set(['ocean01', 'ocean02', 'ocean03', 'ocean04', 'ocean05']);
 const BLANK = { id: 'blank', name: 'Blank page', src: null, figs: [] };
 let PICTURES = [BLANK];
@@ -617,10 +619,20 @@ async function loadBooks() {
       }));
     } catch (_) {}
   }
+  // free seasonal pictures (Christmas pack): everyone gets them, with the watermark when saved
+  for (const set of FREE_SETS) {
+    try {
+      const data = await (await fetch(set.dir + 'book.json')).json();
+      data.pictures.forEach(p => PICTURES.push({
+        id: p.id, n: p.n, name: p.title, book: null, season: set.id, src: set.dir + 'art/' + p.id + '.webp', thumb: set.dir + 'art/' + p.id + '_thumb.jpg',
+        figs: (p.figs || []).map(f => ({ img: set.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? set.dir + f.voice : null }))
+      }));
+    } catch (_) {}
+  }
   // free pictures first, blank page after them
   PICTURES.sort((a, b) => (rank(a) - rank(b)));
 }
-function rank(p) { return FREE.has(p.id) ? 0 : p.id === 'blank' ? 1 : 2; }
+function rank(p) { return p.season ? -1 : FREE.has(p.id) ? 0 : p.id === 'blank' ? 1 : 2; }
 function owned() { try { return JSON.parse(localStorage.getItem('colorme-owned')) || []; } catch (_) { return []; } }
 function addOwned(id) { const o = owned(); if (!o.includes(id)) o.push(id); try { localStorage.setItem('colorme-owned', JSON.stringify(o)); } catch (_) {} }
 function gifts() { try { return JSON.parse(localStorage.getItem('colorme-gifts')) || []; } catch (_) { return []; } }
@@ -1249,9 +1261,10 @@ function pickButton(p) {
   return b;
 }
 function renderPicks() {
-  const free = $('#picksFree'), book = $('#picksBook');
-  free.innerHTML = ''; book.innerHTML = '';
-  PICTURES.forEach(p => (FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
+  const free = $('#picksFree'), book = $('#picksBook'), xmas = $('#picksXmas');
+  free.innerHTML = ''; book.innerHTML = ''; xmas.innerHTML = '';
+  PICTURES.forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
+  $('#xmasSec').hidden = !xmas.children.length;
   const has = owned().includes('ocean');
   $('#btnShopOcean').hidden = has;
   $('#oceanCount').textContent = '45 scenes';
