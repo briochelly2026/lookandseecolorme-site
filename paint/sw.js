@@ -1,8 +1,8 @@
 // Color Me! Paint: offline cache. Nothing here talks to any server except this website.
-const CACHE = 'colorme-paint-v15';
+const CACHE = 'colorme-paint-v24';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
-  'books/ocean/book.json', 'books/ocean/cover.jpg', 'img/mia-hi.webp', 'img/watch-color.webp', 'img/watch-stories.webp', 'img/intro.mp4', 'img/intro.webm', 'img/welcome.webp',
+  'books/ocean/book.json', 'books/christmas/book.json', 'books/ocean/cover.jpg', 'img/mia-hi.webp', 'img/watch-color.webp', 'img/watch-stories.webp', 'img/intro.mp4', 'img/intro.webm', 'img/welcome.webp',
   'voice/say-hi.mp3', 'voice/say-good-job.mp3', 'voice/say-find-friends.mp3', 'voice/say-try-again.mp3', 'voice/say-found-all.mp3', 'voice/say-birthday.mp3', 'voice/say-find-me.mp3', 'voice/say-repeat.mp3',
   'books/ocean/art/ocean01.webp', 'books/ocean/art/ocean02.webp', 'books/ocean/art/ocean03.webp',
   'icons/logo-small.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
