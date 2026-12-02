@@ -459,7 +459,7 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
     sunny:{t:'Sunny the Seahorse',f:'sunny',pdf:'sunny-seahorse-coloring-page.pdf'}
   };
   var BOOKS = {
-    ocean:{t:'Ocean Animals',c:'cover_ocean.jpg',live:true,txt:'45 seek-and-find scenes to color, with every hidden friend\'s name in English.'},
+    ocean:{t:'Ocean Animals',c:'cover_ocean.jpg',live:false,txt:'45 seek-and-find scenes to color. Coming soon to Amazon: we\'ll email you the day it\'s out!'},
     dinosaurs:{t:'Dinosaurs',c:'cover_dinosaurs.jpg',txt:'Our next book is all about dinosaurs! You\'ll be the first to know when it\'s out.'},
     farm:{t:'Farm Animals',c:'cover_farm.jpg',txt:'A whole book of farm friends is on the way. You\'ll be the first to know when it\'s out.'},
     jungle:{t:'Jungle Friends',c:'cover_jungle.jpg',txt:'Lions, monkeys and parrots are coming soon. You\'ll be the first to know when it\'s out.'}
@@ -674,6 +674,28 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
     else if(navigator.clipboard){ navigator.clipboard.writeText(data.url).then(function(){ b.lastChild.textContent='Link copied!'; setTimeout(function(){ b.lastChild.textContent='Share with a friend' },1800) }); }
   });
 
+})();
+</script>
+<script>
+/* PRE-LAUNCH (2026-12-02, Manuela: "aun no estamos en amazon"): the book is not on Amazon yet.
+   Hides every Amazon button/link and says "Coming soon". On the day KDP shows the book Live,
+   set BOOK_LIVE = true (here and in ../index.html) and put the real Amazon link in the hrefs. */
+(function(){
+  var BOOK_LIVE = false;
+  if(BOOK_LIVE) return;
+  function hide(el){ if(el) el.hidden = true, el.style.display = 'none'; }
+  document.querySelectorAll('.introbuy').forEach(hide);
+  document.querySelectorAll('a[href*="amazon.com"]').forEach(function(a){
+    var card = a.closest('.card'); if(card && /returning/.test(a.dataset.goatcounterClick||'')) hide(card); else hide(a);
+  });
+  var buys = document.querySelectorAll('.buy');
+  buys.forEach(function(b){
+    var badge = b.querySelector('.badge'); if(badge) badge.textContent = 'Coming soon';
+    var p = document.createElement('p'); p.className = 'peekcap'; p.style.marginTop = '10px';
+    p.innerHTML = '<b>Coming soon to Amazon!</b> We\'ll email you the day it\'s out.';
+    b.appendChild(p);
+  });
+  if(buys[1]) hide(buys[1]);   // "Don't forget your book! Order today" (step 6, bottom)
 })();
 </script>
 </body>

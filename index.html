@@ -498,5 +498,16 @@ footer a{color:#fff}
 })();
 </script>
 <!--BODY-END-->
+<script>
+/* PRE-LAUNCH (2026-12-02): the book is not on Amazon yet. Set BOOK_LIVE = true on Live day (also in quiz/index.html). */
+(function(){
+  var BOOK_LIVE = false;
+  if(BOOK_LIVE) return;
+  var b = document.getElementById('buy-ocean');
+  if(b){ var s = document.createElement('span'); s.className = 'status out'; s.textContent = 'Coming soon to Amazon'; b.replaceWith(s); }
+  document.querySelectorAll('.more-soon a[href*="amazon.com"]').forEach(function(a){ a.replaceWith(document.createTextNode('Coming soon to Amazon!')); });
+  document.querySelectorAll('a[href*="amazon.com"]').forEach(function(a){ a.style.display = 'none'; });
+})();
+</script>
 </body>
 </html>
