@@ -130,6 +130,8 @@ button{font:inherit;color:inherit}
 .findbar b{flex:1;font:700 19px/1.15 Fredoka,system-ui,sans-serif}
 .findbar b small{display:block;font:600 15px/1.2 Fredoka,system-ui,sans-serif;color:var(--ink);opacity:.8}
 .findbar .count{flex:none;font:700 20px/1 Fredoka,system-ui,sans-serif;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 12px}
+@media (max-width:480px){.guidebar .lupa,.guidebar .count{display:none}.guidebar b{font-size:18px}}
+.findbar .next{flex:none;border:3px solid var(--ink);background:var(--coral);color:#fff;border-radius:999px;font:700 18px/1 Fredoka,system-ui,sans-serif;padding:9px 14px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
 .findbar .x{flex:none;border:0;background:none;font:700 32px/1 Fredoka,system-ui,sans-serif;width:40px;height:40px;cursor:pointer;color:var(--ink)}
 .app.finding .findbar:not(.guidebar){display:flex}
 /* Step by step: one part of the drawing lights up at a time */
@@ -340,6 +342,7 @@ button{font:inherit;color:inherit}
       <svg class="lupa" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#FEC621" stroke="#14263A" stroke-width="2" stroke-linejoin="round"/></svg>
       <b id="guideText">Color the bright part!<small id="guideSub">Step 1</small></b>
       <span class="count" id="guideCount">0/0</span>
+      <button class="next" id="guideNext" aria-label="Next part">Next &#9654;</button>
       <button class="x" id="guideExit" aria-label="Back to free painting">&times;</button>
     </div>
     <div class="findbar" id="findBar" role="status">
@@ -398,7 +401,7 @@ button{font:inherit;color:inherit}
     <button class="btn coral huge" id="homeGo">Let's color!</button>
     <h3 class="sec">My books</h3>
     <div class="shelf">
-      <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">5 free pictures</span></button>
+      <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
       <div class="book soon" aria-label="More books coming soon"><div class="soon-cover">?</div><span class="bt">More books</span><span class="badge gray">Coming soon</span></div>
     </div>
     <h3 class="sec">My art</h3>
@@ -600,8 +603,10 @@ button{font:inherit;color:inherit}
 /* ---------- Content ---------- */
 // Pictures come from each book's book.json. The first five Ocean pictures are free; the rest unlock with the book.
 const BOOKS = [{ id: 'ocean', dir: 'books/ocean/', product: 'ocean_animals_book', price: 'US$5.99' }];
-const FREE_SETS = [{ id: 'christmas', dir: 'books/christmas/' }];
-const FREE = new Set(['ocean01', 'ocean02', 'ocean03', 'ocean04', 'ocean05']);
+// Christmas season (1 Dec - 6 Jan): only the Christmas pack is free. After it, the 5 Ocean samples come back.
+const XMAS = (() => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); })();
+const FREE_SETS = XMAS ? [{ id: 'christmas', dir: 'books/christmas/' }] : [];
+const FREE = new Set(XMAS ? [] : ['ocean01', 'ocean02', 'ocean03', 'ocean04', 'ocean05']);
 const BLANK = { id: 'blank', name: 'Blank page', src: null, figs: [] };
 let PICTURES = [BLANK];
 const DEMO_PURCHASES = false;   // preview builds set this to true: purchases are simulated, nothing is charged
@@ -614,7 +619,7 @@ async function loadBooks() {
     try {
       const data = await (await fetch(b.dir + 'book.json')).json();
       data.pictures.forEach(p => PICTURES.push({
-        id: p.id, n: p.n, name: p.title, book: b.id, src: b.dir + 'art/' + p.id + '.webp', thumb: b.dir + 'art/' + p.id + '_thumb.jpg',
+        id: p.id, n: p.n, name: p.title, book: b.id, src: b.dir + 'art/' + p.id + '.webp', thumb: b.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null,
         figs: (p.figs || []).map(f => ({ img: b.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? b.dir + f.voice : null }))
       }));
     } catch (_) {}
@@ -624,7 +629,7 @@ async function loadBooks() {
     try {
       const data = await (await fetch(set.dir + 'book.json')).json();
       data.pictures.forEach(p => PICTURES.push({
-        id: p.id, n: p.n, name: p.title, book: null, season: set.id, src: set.dir + 'art/' + p.id + '.webp', thumb: set.dir + 'art/' + p.id + '_thumb.jpg',
+        id: p.id, n: p.n, name: p.title, book: null, season: set.id, src: set.dir + 'art/' + p.id + '.webp', thumb: set.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null,
         figs: (p.figs || []).map(f => ({ img: set.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? set.dir + f.voice : null }))
       }));
     } catch (_) {}
@@ -751,33 +756,78 @@ function buildSizes() {
 const colorsEl = $('#colors');
 // tapping a crayon shows its name big and says it
 let nameTimer = 0;
-// Mia's recorded voice (voice/*.mp3): one clip at a time; "then" plays after it
-let voiceAudio = null;
+// Sound runs through Web Audio: on iPhone an <audio> element's volume can't be changed (the song drowned Mia)
+// and new <audio> clips could start late and say the previous word. Clips are decoded once and kept.
+const MUSIC_VOL = 0.16, MUSIC_DUCK = 0.03;
+const bufs = new Map();
+function loadBuf(src) {
+  const ac = fx(); if (!ac) return Promise.reject(new Error('no audio'));
+  if (!bufs.has(src)) {
+    const p = fetch(src).then(r => { if (!r.ok) throw new Error(src); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, bad) => { const q = ac.decodeAudioData(b, ok, bad); if (q && q.then) q.then(ok, bad); }));
+    p.catch(() => bufs.delete(src));
+    bufs.set(src, p);
+  }
+  return bufs.get(src);
+}
+let voiceNode = null, voiceTok = 0, voiceGain = null, musicGain = null;
+function buses() {
+  const ac = fx(); if (!ac) return null;
+  if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.connect(ac.destination); }
+  if (!musicGain) { musicGain = ac.createGain(); musicGain.gain.value = MUSIC_VOL; musicGain.connect(ac.destination); }
+  return ac;
+}
+function duck(on) {
+  if (!musicGain) return;
+  musicGain.gain.setTargetAtTime(on ? MUSIC_DUCK : MUSIC_VOL, audioCtx.currentTime, on ? 0.05 : 0.4);
+}
+function stopVoice() {
+  voiceTok++;
+  if (voiceNode) { try { voiceNode.onended = null; voiceNode.stop(); } catch (_) {} voiceNode = null; }
+}
 function play(src, then) {
-  try {
-    if (voiceAudio) { voiceAudio.onended = null; voiceAudio.pause(); }
-    try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
-    const a = voiceAudio = new Audio(src);
-    music.volume = 0.06;   // Mia's voice above the song
-    a.onended = () => { if (voiceAudio === a) music.volume = 0.16; if (then && voiceAudio === a) then(); };
-    a.play().catch(() => {});
-  } catch (_) {}
+  stopVoice();
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
+  const tok = voiceTok, ac = buses();
+  if (!ac) return;
+  duck(true);
+  loadBuf(src).then(buf => {
+    if (tok !== voiceTok) return;                 // another word was tapped meanwhile: never play a stale one
+    const n = voiceNode = ac.createBufferSource(); n.buffer = buf; n.connect(voiceGain);
+    n.onended = () => { if (tok !== voiceTok) return; voiceNode = null; duck(false); if (then) then(); };
+    n.start();
+  }).catch(() => { if (tok === voiceTok) { duck(false); if (then) then(); } });
 }
 /* ---------- Sounds: Mia's song softly in the background (button to turn it off) + crayon sounds ---------- */
-const music = new Audio('voice/music-loop.mp3'); music.loop = true; music.volume = 0.16;
+const MUSIC_SRC = 'voice/music-loop.mp3';
+let musicNode = null, musicWant = false;
+const music = {
+  get paused() { return !musicNode; },
+  play() {
+    musicWant = true; const ac = buses(); if (!ac) return Promise.resolve();
+    return loadBuf(MUSIC_SRC).then(buf => {
+      if (!musicWant || musicNode) return;
+      const n = musicNode = ac.createBufferSource(); n.buffer = buf; n.loop = true; n.connect(musicGain); n.start();
+    });
+  },
+  pause() { musicWant = false; if (musicNode) { try { musicNode.stop(); } catch (_) {} musicNode = null; } }
+};
 let musicOn = (() => { try { return localStorage.getItem('colorme-music') !== 'off'; } catch (_) { return true; } })();
 function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $('#sheetWelcome').classList.contains('on') || $('#sheetWin').classList.contains('on'); }
 function syncMusic() {
   document.querySelectorAll('[data-music]').forEach(b => b.setAttribute('aria-pressed', musicOn));
   const want = musicOn && !videoPlaying() && !document.hidden;
-  if (want && music.paused) music.play().catch(() => {}); else if (!want && !music.paused) music.pause();
+  if (want && !musicWant) music.play().catch(() => {}); else if (!want && musicWant) music.pause();
 }
 document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); musicOn = !musicOn; try { localStorage.setItem('colorme-music', musicOn ? 'on' : 'off'); } catch (_) {} syncMusic();
 }));
-// browsers only allow sound after the first tap
-document.addEventListener('pointerdown', () => { syncMusic(); fx(); }, { once: true, capture: true });
-document.addEventListener('visibilitychange', syncMusic);
+// browsers only allow sound after the first tap; then the crayon names are decoded ahead so they answer at once
+document.addEventListener('pointerdown', () => {
+  fx(); syncMusic();
+  COLORS.forEach(([n]) => loadBuf('voice/color-' + slug(n) + '.mp3').catch(() => {}));
+}, { once: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); syncMusic(); });
 // sheets open and close all the time: keep the music off while a video plays
 new MutationObserver(syncMusic).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 let audioCtx = null, noiseBuf = null, scratch = null;
@@ -1033,7 +1083,7 @@ function two() { const [a, b] = [...pointers.values()]; return { cx: (a.x + b.x)
 function startGesture() { const t = two(); gesture = { ...t, z: view.z, tx: view.tx, ty: view.ty }; }
 function moveGesture() {
   const t = two(), g = gesture, br = board.getBoundingClientRect();
-  const z = Math.min(5, Math.max(1, g.z * t.d / g.d));
+  const z = Math.min(8, Math.max(1, g.z * t.d / g.d));   // up to 8x: the busiest pages have tiny parts
   // keep the point under the fingers in place
   const ox = br.left + fit.x, oy = br.top + fit.y;
   const px = (g.cx - ox - g.tx) / g.z, py = (g.cy - oy - g.ty) / g.z;
@@ -1043,7 +1093,7 @@ function moveGesture() {
 board.addEventListener('wheel', e => {   // mouse / trackpad zoom on computers
   e.preventDefault();
   const br = board.getBoundingClientRect(), ox = br.left + fit.x, oy = br.top + fit.y;
-  const z = Math.min(5, Math.max(1, view.z * Math.exp(-e.deltaY * 0.0015)));
+  const z = Math.min(8, Math.max(1, view.z * Math.exp(-e.deltaY * 0.0015)));
   const px = (e.clientX - ox - view.tx) / view.z, py = (e.clientY - oy - view.ty) / view.z;
   view.z = z; view.tx = e.clientX - ox - px * z; view.ty = e.clientY - oy - py * z; applyView();
 }, { passive: false });
@@ -1148,9 +1198,40 @@ function findSpaces() {
     return st;
   });
 }
+// Steps drawn up per picture (book.json "steps"): each is a whole part of the drawing (all the hair, all the
+// wall, every plant) given as seed points; each seed floods its space between the black lines.
+function partSteps(list) {
+  const wall = lineBarrier(), N = W * H, seen = new Uint8Array(N);
+  return list.map(st => {
+    const px = [];
+    for (const [fx, fy] of st.seeds) {
+      const s0 = Math.min(H - 1, Math.round(fy * H)) * W + Math.min(W - 1, Math.round(fx * W));
+      if (wall[s0] || seen[s0]) continue;
+      const stack = [s0]; seen[s0] = 1;
+      while (stack.length) {
+        const i = stack.pop(); px.push(i); const x = i % W;
+        if (x > 0 && !wall[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
+        if (x < W - 1 && !wall[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
+        if (i >= W && !wall[i - W] && !seen[i - W]) { seen[i - W] = 1; stack.push(i - W); }
+        if (i < N - W && !wall[i + W] && !seen[i + W]) { seen[i + W] = 1; stack.push(i + W); }
+      }
+    }
+    const m = document.createElement('canvas'); m.width = W; m.height = H;
+    const mg = m.getContext('2d'), im = mg.createImageData(W, H), d = im.data;
+    for (const i of px) d[i * 4 + 3] = 255;
+    // the lines inside one part (between hair strands, wall tiles) belong to it too: no white gaps
+    for (let pass = 0; pass < 4; pass++) {
+      const add = [];
+      for (const i of px) for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && wall[j] && !d[j * 4 + 3]) add.push(j);
+      for (const j of add) { if (!d[j * 4 + 3]) { d[j * 4 + 3] = 255; px.push(j); } }
+    }
+    mg.putImageData(im, 0, 0);
+    return { px, mask: m, color: st.color, name: st.name };
+  }).filter(st => st.px.length);
+}
 function startGuide() {
   closeSheets(); exitFind();
-  const steps = findSpaces();
+  const steps = current.steps ? partSteps(current.steps) : findSpaces();
   if (!steps.length) return;
   guide = { steps, at: -1 };
   guideCv.width = W; guideCv.height = H;
@@ -1167,8 +1248,8 @@ function nextStep() {
   gctx.globalCompositeOperation = 'source-over'; gctx.fillStyle = 'rgba(20,38,58,.32)'; gctx.fillRect(0, 0, W, H);
   gctx.globalCompositeOperation = 'destination-out'; gctx.drawImage(st.mask, 0, 0);
   gctx.globalCompositeOperation = 'source-over';
-  $('#guideText').firstChild.textContent = `${st.color}!`;
-  $('#guideSub').textContent = 'Color the bright part';
+  $('#guideText').firstChild.textContent = st.name ? st.name[0].toUpperCase() + st.name.slice(1) : `${st.color}!`;
+  $('#guideSub').textContent = st.name ? st.color : 'Color the shiny part';
   $('#guideCount').textContent = `${guide.at + 1}/${guide.steps.length}`;
   const sw = colorsEl.querySelector(`.sw[aria-label="${st.color}"]`) || [...colorsEl.querySelectorAll('.sw')].find(x => (x.getAttribute('aria-label') || x.textContent || '').includes(st.color));
   if (sw) { sw.click(); sw.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
@@ -1209,7 +1290,7 @@ function checkStep() {
 }
 const stepFx = document.createElement('div'); stepFx.className = 'marks'; stepFx.style.display = 'block'; $('#stage').appendChild(stepFx);
 function finishGuide() {
-  stopGuide();
+  stopGuide(); setMode(current.id, 'free');
   $('#winTitle').innerHTML = ''; $('#winTitle').append(`You did it${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'What a beautiful picture!');
   closeSheets(); finishButtons($('#winBtns'));
   if ((current.figs || []).length) $('#winBtns').prepend(bigBtn('Find my friends!', 'green', enterFind));
@@ -1217,9 +1298,13 @@ function finishGuide() {
   const dv = $('#winDance'); dv.currentTime = 0;
   mia('good-job', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
 }
-$('#modeStep').addEventListener('click', startGuide);
-$('#modeFree').addEventListener('click', () => { stopGuide(); closeSheets(); });
-$('#guideExit').addEventListener('click', stopGuide);
+// each picture remembers how it is being painted, so "My art" opens it the same way (Manuela, 3 Dec)
+function modes() { try { return JSON.parse(localStorage.getItem('colorme-mode')) || {}; } catch (_) { return {}; } }
+function setMode(id, m) { const o = modes(); o[id] = m; try { localStorage.setItem('colorme-mode', JSON.stringify(o)); } catch (_) {} }
+$('#modeStep').addEventListener('click', () => { setMode(current.id, 'steps'); startGuide(); });
+$('#modeFree').addEventListener('click', () => { setMode(current.id, 'free'); stopGuide(); closeSheets(); });
+$('#guideExit').addEventListener('click', () => { setMode(current.id, 'free'); stopGuide(); });
+$('#guideNext').addEventListener('click', e => { e.stopPropagation(); if (guide && !stepBusy) { chime(); nextStep(); } });
 $('#guideBar').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ---------- Undo ---------- */
@@ -1256,7 +1341,7 @@ function pickButton(p) {
   b.addEventListener('click', async () => {
     if (!open) { openShop(p); return; }
     closeSheets(); await openPicture(p);
-    if (p.src) openSheet('#sheetMode');   // step by step or free
+    if (p.src && p.steps) openSheet('#sheetMode');   // step by step (whole parts: all the hair, all the wall) or free
   });
   return b;
 }
@@ -1342,7 +1427,7 @@ const home = $('#home');
 function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
-  const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : '5 free pictures'; b.classList.toggle('ok', own);
+  const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : FREE.size ? FREE.size + ' free pictures' : '45 pictures'; b.classList.toggle('ok', own);
   home.classList.add('on');
   renderHomeArt(); renderKid();
   if (!kid().welcomed) { introOver.then(() => setTimeout(() => openWelcome(true), 300)); return; }
@@ -1353,7 +1438,7 @@ function showHome() {
 let welcomeFirst = false;
 function openWelcome(first) {
   welcomeFirst = !!first;
-  if (voiceAudio) voiceAudio.pause();
+  stopVoice(); duck(false);
   const v = $('#welcomeVid'); try { v.currentTime = 0; } catch (_) {}
   openSheet('#sheetWelcome');
   const p = v.play(); if (p && p.catch) p.catch(() => {});
@@ -1840,7 +1925,10 @@ async function myArt() {        // every painted picture, newest first
   }
   return out;
 }
-function openArtPiece(p) { return async () => { closeSheets(); hideHome(); exitFind(); await openPicture(p); }; }
+function openArtPiece(p) { return async () => {
+  closeSheets(); hideHome(); exitFind(); await openPicture(p);
+  if (p.steps && modes()[p.id] === 'steps') startGuide();   // painted part by part: carry on part by part
+}; }
 async function renderHomeArt() {
   const shelf = $('#homeArtShelf'), art = await myArt();
   shelf.innerHTML = '';
