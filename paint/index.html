@@ -104,6 +104,13 @@ button{font:inherit;color:inherit}
 .zoombox .hand.on{display:grid}
 .zoombox .hand.active{background:var(--teal);color:#fff;animation:askpulse 1.2s ease-in-out infinite}
 .app.moving .board{cursor:grab}
+.iconrow{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:6px}
+.roundbtn{width:76px;height:76px;border-radius:50%;border:4px solid var(--ink);background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);cursor:pointer;padding:0}
+.roundbtn:active{transform:translateY(4px);box-shadow:none}
+.roundbtn svg{width:42px;height:42px}
+.roundbtn.next{width:104px;height:104px;background:var(--coral);color:#fff;animation:askpulse 1.4s ease-in-out infinite}
+.roundbtn.next svg{width:58px;height:58px}
+.roundbtn.again{background:var(--sun)}
 .app.finding .zoombox{bottom:auto;top:96px}
 .app.finding .zoombox .hand{display:none}   /* finding: a drag already moves the picture */
 
@@ -1668,6 +1675,11 @@ function say(f, then) {
 }
 
 // "I'm done!"
+const ICONS = {
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>',
+  again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>' };
+function iconBtn(label, icon, fn) { const b = document.createElement('button'); b.className = 'roundbtn ' + icon; b.setAttribute('aria-label', label); b.innerHTML = ICONS[icon]; b.addEventListener('click', fn); return b; }
 function bigBtn(label, cls, fn) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; }
 function nextPicture() {
   const list = PICTURES.filter(p => p.id !== 'blank');
@@ -1749,7 +1761,8 @@ function celebrate() {
   if (!finding()) return;
   $('#winTitle').innerHTML = ''; $('#winTitle').append(`You found them all${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'Shall we do the next one?');
   closeSheets(); finishButtons($('#winBtns')); openSheet('#sheetWin'); confetti();
-  if (game) { const box = $('#winBtns'); box.innerHTML = ''; box.append(bigBtn('Next picture', 'coral', goNext), bigBtn('All pictures', '', goAll), bigBtn('Home', 'sun', () => { closeSheets(); leaveGame(); })); }
+  if (game) { const box = $('#winBtns'); box.innerHTML = ''; const again = current; const row = document.createElement('div'); row.className = 'iconrow';   // Manuela 4 Dec: no words a little child can't read, just pictures
+    row.append(iconBtn('All pictures', 'grid', goAll), iconBtn('Play again', 'again', () => openGame(again)), iconBtn('Next picture', 'next', goNext)); box.append(row); }
   // Mia says it, then dances to her song
   const dv = $('#winDance'); dv.currentTime = 0; dv.pause();
   mia('found-all', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
