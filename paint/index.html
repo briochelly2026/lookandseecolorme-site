@@ -928,6 +928,9 @@ function layout() {
 }
 function applyView() {
   if (view.z <= 1.01) { view = { z: 1, tx: 0, ty: 0 }; }
+  // zoomed: the picture always covers its own frame, so it can never drift to one side (Manuela, iPad 4 Dec)
+  view.tx = Math.min(0, Math.max(fit.cssW * (1 - view.z), view.tx));
+  view.ty = Math.min(0, Math.max(fit.cssH * (1 - view.z), view.ty));
   stage.style.transform = `translate(${fit.x + view.tx}px, ${fit.y + view.ty}px) scale(${view.z})`;
   $('#btnFit').classList.toggle('on', view.z > 1.01);
 }
@@ -1088,7 +1091,7 @@ function lift(e) {
   pointers.delete(e.pointerId);
   if (tap && tap.id === e.pointerId) { const t = tap; tap = null; if (e.type !== 'pointercancel' && !gesture) tapFind(e); }
   if (stroke && stroke.id === e.pointerId) endStroke(e.type !== 'pointercancel');
-  if (gesture && pointers.size < 2) gesture = null;
+  if (gesture && pointers.size < 2) { gesture = null; if (view.z < 1.2) { view = { z: 1, tx: 0, ty: 0 }; applyView(); } }   // barely zoomed: back to the whole picture, centered
 }
 board.addEventListener('pointerup', lift);
 board.addEventListener('pointercancel', lift);
