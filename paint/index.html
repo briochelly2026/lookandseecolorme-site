@@ -401,7 +401,7 @@ button{font:inherit;color:inherit}
   <div class="home-in">
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
-    <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>Let's color and find sea friends!</div></div>
+    <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>Let's color and find my friends!</div></div>
     <button class="btn coral huge" id="homeGo">Let's color!</button>
     <h3 class="sec">My books</h3>
     <div class="shelf">
@@ -567,7 +567,7 @@ button{font:inherit;color:inherit}
 <!-- The child's profile: name, favorite friend, birthday. Kept only on this device. -->
 <div class="scrim" id="sheetProfile" role="dialog" aria-modal="true" aria-labelledby="profTitle">
   <div class="sheet">
-    <div class="cheer" style="margin-bottom:6px"><img class="mia" src="img/mia-hi.webp" alt="Mia" style="width:min(110px,28vw)"><div class="bubble" id="profTitle" style="margin-bottom:26px">Hi! I'm Mia.<br>What's your name?</div></div>
+    <div class="cheer" style="margin-bottom:6px"><img class="mia" src="img/mia-hi.webp" alt="Mia" style="width:min(110px,28vw)"><div class="bubble" id="profTitle" style="margin-bottom:26px">Hi! I'm Mia!<br>What's your name?</div></div>
     <input class="name-in" id="profName" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" aria-label="Your name">
     <h3 class="sec" style="text-align:center">Pick your friend</h3>
     <div class="avatars" id="profAvatars"></div>
@@ -1603,7 +1603,7 @@ $('#btnDone').addEventListener('click', () => {
   $('#cheerText').textContent = hasFriends ? 'Now, can you find my friends in your picture?' : 'Shall we do the next one?';
   if (hasFriends) { box.innerHTML = ''; box.append(bigBtn('Find my friends!', 'green', enterFind), bigBtn('Keep painting', '', closeSheets)); }
   else finishButtons(box);
-  openSheet('#sheetCheer'); mia(hasFriends ? 'done-find' : 'good-job', null, 'good-job');   // "Good job! ... Now, let's find my friends!"
+  openSheet('#sheetCheer'); mia(hasFriends ? 'done-find' : 'good-job-next', null, 'good-job');   // "Good job! ... Now, let's find my friends!"
 });
 
 // Repeat with me: every friend, one by one, then the next picture
@@ -1842,7 +1842,7 @@ function avatarSrc(a) { return 'books/ocean/figs/' + (AVATARS.includes(a) ? a : 
 function renderKid() {
   const k = kid(), name = kidName();
   const hello = $('#helloBubble'); hello.innerHTML = '';
-  hello.append(name ? `Hi, ${name}! I'm Mia.` : "Hi, I'm Mia!", document.createElement('br'), "Let's color and find sea friends!");
+  hello.append(name ? `Hi, ${name}! I'm Mia.` : "Hi, I'm Mia!", document.createElement('br'), "Let's color and find my friends!");
   const chip = $('#kidChip'); chip.hidden = !name && !k.avatar;
   $('#kidAvatar').src = avatarSrc(k.avatar); $('#kidChipName').textContent = name || 'Me';
 }
@@ -1860,7 +1860,7 @@ function openProfile() {
   const [m, d] = (k.bday || '').split('-').map(Number);
   $('#profMonth').innerHTML = '<option value="">Month</option>' + MONTHS.map((n, i) => `<option value="${i + 1}"${m === i + 1 ? ' selected' : ''}>${n}</option>`).join('');
   $('#profDay').innerHTML = '<option value="">Day</option>' + Array.from({ length: 31 }, (_, i) => `<option${d === i + 1 ? ' selected' : ''}>${i + 1}</option>`).join('');
-  openSheet('#sheetProfile');
+  openSheet('#sheetProfile'); if (!k.name) mia('name');
 }
 $('#profSave').addEventListener('click', () => {
   const name = $('#profName').value.replace(/[<>]/g, '').trim().slice(0, 20);
@@ -1882,13 +1882,14 @@ function checkBirthday() {
   const gift = PICTURES.find(p => p.book && !unlocked(p));
   const t = $('#bdayTitle'); t.innerHTML = '';
   t.append(`Happy birthday${name ? ', ' + name : ''}!`, document.createElement('br'), gift ? 'I have a gift for you: a new picture!' : 'Let’s paint something special today!');
+  t.dataset.line = gift ? 'birthday' : 'birthday-paint';
   const img = $('#bdayGift'), btns = $('#bdayBtns'); btns.innerHTML = '';
   if (gift) {
     const g = gifts(); g.push(gift.id); try { localStorage.setItem('colorme-gifts', JSON.stringify(g)); } catch (_) {}
     img.src = gift.thumb; img.hidden = false;
     btns.append(bigBtn('Open my gift', 'coral', () => { closeSheets(); hideHome(); openPicture(gift); }));
   } else { img.hidden = true; btns.append(bigBtn("Let's color!", 'coral', () => { closeSheets(); $('#homeGo').click(); })); }
-  openSheet('#sheetBday'); mia('birthday');
+  openSheet('#sheetBday'); mia($('#bdayTitle').dataset.line || 'birthday');
   // the name is shown, not spoken: a device voice saying it sounds robotic (Mia's recorded voice says the greetings)
 }
 
