@@ -515,8 +515,8 @@ footer a{color:#fff}
 <script>
 /* APP LINKS: paste each store link when the app is approved. Empty = button shows "coming soon". */
 (function(){
-  var APP_IOS = '';      /* e.g. https://apps.apple.com/app/id0000000000 */
-  var APP_ANDROID = '';  /* https://play.google.com/store/apps/details?id=com.lookandseecolorme.paint */
+  var APP_IOS = '';      /* on Apple approval: https://apps.apple.com/app/id6837400355 */
+  var APP_ANDROID = '';  /* not before Christmas (14-day closed test): https://play.google.com/store/apps/details?id=com.lookandseecolorme.paint */
   [['app-ios',APP_IOS,'App Store'],['app-android',APP_ANDROID,'Google Play']].forEach(function(x){
     var a = document.getElementById(x[0]); if(!a) return;
     if(x[1]){ a.href = x[1]; } else { a.classList.add('soon'); a.removeAttribute('href'); a.querySelector('span').textContent = x[2]+': coming soon'; }
