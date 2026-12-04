@@ -1527,10 +1527,11 @@ function foundIt(i) {
   hooray(i);
   if (list.length >= current.figs.length) setTimeout(celebrate, 1000);   // all found: Mia cheers on her own, no button to press
 }
-function enterFind() {
+function enterFind(e) {
+  const fromCheer = $('#sheetCheer').classList.contains('on');   // Mia just said "let's find my friends"
   closeSheets();
   if (foundList().length >= (current.figs || []).length) setFound([]);   // play again
-  app.classList.add('finding'); tray.hidden = false; renderFind(); mia('find-friends');
+  app.classList.add('finding'); tray.hidden = false; renderFind(); if (!fromCheer) mia('find-friends');
   view = { z: 1, tx: 0, ty: 0 }; layout();
 }
 function exitFind() { app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
@@ -1570,7 +1571,7 @@ $('#btnDone').addEventListener('click', () => {
   $('#cheerText').textContent = hasFriends ? 'Now, can you find my friends in your picture?' : 'Shall we do the next one?';
   if (hasFriends) { box.innerHTML = ''; box.append(bigBtn('Find my friends!', 'green', enterFind), bigBtn('Keep painting', '', closeSheets)); }
   else finishButtons(box);
-  openSheet('#sheetCheer'); mia('good-job');
+  openSheet('#sheetCheer'); mia(hasFriends ? 'done-find' : 'good-job');   // "Good job! ... Now, let's find my friends!"
 });
 
 // Repeat with me: every friend, one by one, then the next picture
