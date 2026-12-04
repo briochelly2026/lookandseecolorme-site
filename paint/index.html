@@ -192,9 +192,10 @@ button{font:inherit;color:inherit}
 .kid[hidden]{display:none}
 .kid img{width:40px;height:40px;object-fit:contain;border-radius:50%;background:var(--desk)}
 .name-in{width:min(320px,100%);font:700 24px/1 Fredoka,system-ui,sans-serif;text-align:center;border:3px solid var(--ink);border-radius:16px;padding:12px;background:#fff;color:var(--ink);-webkit-user-select:text;user-select:text}
-.avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:400px;margin:8px auto 0}
-.avatars button{aspect-ratio:1;border:3px solid var(--ink);border-radius:18px;background:#fff;padding:6px;cursor:pointer}
-.avatars button img{width:100%;height:100%;object-fit:contain}
+.avatars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:400px;margin:8px auto 16px}
+/* iPhone ignores aspect-ratio on buttons (the friends spilled over the birthday title): the picture sets the square */
+.avatars button{min-width:0;display:block;border:3px solid var(--ink);border-radius:18px;background:#fff;padding:6px;cursor:pointer}
+.avatars button img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
 .avatars button[aria-pressed="true"]{background:var(--sun);box-shadow:0 0 0 3px var(--sun)}
 .bday{display:flex;gap:8px;justify-content:center;margin-top:8px}
 .bday select{font:700 18px/1 Fredoka,system-ui,sans-serif;border:3px solid var(--ink);border-radius:14px;padding:10px;background:#fff;color:var(--ink)}
