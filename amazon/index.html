@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Look &amp; See, Color Me! Ocean Animals on Amazon</title>
+<meta name="robots" content="noindex">
+<style>body{font-family:system-ui,sans-serif;background:#e6f6f8;color:#1d2b4f;text-align:center;padding:48px 16px}a{color:#e8604c;font-weight:700}</style>
+<script data-goatcounter="https://lookandseecolorme.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<p>Taking you to Amazon…</p>
+<p><a id="go" href="https://www.amazon.com/dp/B0HTQHGMFV">Tap here if nothing happens</a></p>
+<script>
+/* Sends each visitor to their own Amazon store. Same ASIN in every marketplace. */
+(function(){
+  var ASIN = 'B0HTQHGMFV';
+  var STORES = {US:'www.amazon.com', CA:'www.amazon.ca', GB:'www.amazon.co.uk', AU:'www.amazon.com.au'};
+  function country(){
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch(e){}
+    if(/^Australia\//.test(tz)) return 'AU';
+    if(/^Europe\/(London|Belfast)$/.test(tz)) return 'GB';
+    if(/^America\/(Toronto|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Montreal|Whitehorse|Yellowknife|Iqaluit|Glace_Bay|Goose_Bay)$/.test(tz)) return 'CA';
+    var langs = (navigator.languages || [navigator.language || '']).join(',');
+    if(/-AU\b/.test(langs)) return 'AU';
+    if(/-GB\b/.test(langs)) return 'GB';
+    if(/-CA\b/.test(langs)) return 'CA';
+    return 'US';
+  }
+  var c = country();
+  var url = 'https://' + (STORES[c] || STORES.US) + '/dp/' + ASIN;
+  var q = location.search; if(q) url += q.replace(/^\?/, '?');
+  document.getElementById('go').href = url;
+  setTimeout(function(){ location.replace(url); }, 350);
+})();
+</script>
+</body>
+</html>
