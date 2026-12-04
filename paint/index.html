@@ -36,7 +36,8 @@ button{font:inherit;color:inherit}
 .top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--paper);border-bottom:3px solid var(--ink)}
 .brand{display:flex;align-items:center;gap:6px;min-width:0;flex:1;text-decoration:none}
 .brand .ico{width:40px;height:40px;flex:none;display:none}  /* one logo at a time: full logo when it fits, the round icon on narrow phones */
-.brand .word{height:36px;width:auto;min-width:0;object-fit:contain;object-position:left center}
+.brand .word{height:46px;width:auto;min-width:0;object-fit:contain;object-position:left center}
+@media (min-width:700px){.brand .word{height:78px}.top{padding:10px 14px}}   /* tablets: a bigger logo (Manuela 4 Dec, iPad) */
 .actions{display:flex;gap:6px;flex:none}
 .ibtn{width:var(--tap);height:var(--tap);display:grid;place-items:center;border:3px solid var(--ink);border-radius:16px;background:#fff;cursor:pointer;box-shadow:0 3px 0 var(--ink);padding:0;transition:transform .08s,box-shadow .08s}
 .ibtn:active{transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
@@ -91,8 +92,20 @@ button{font:inherit;color:inherit}
 .stage canvas,.stage img{position:absolute;inset:0;width:100%;height:100%;display:block}
 #live{pointer-events:none}
 #lines{pointer-events:none;z-index:3}
-.zoomout{position:absolute;right:14px;bottom:14px;z-index:5;display:none}
-.zoomout.on{display:grid}
+/* Zoom with a magnifying glass (Manuela 4 Dec: little kids can't pinch). + closer, - farther; while closer, one finger MOVES the picture
+   (the arrows button glows) until the child picks a tool or a color, or taps the arrows again to paint */
+.zoombox{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:10px}
+.zoombox .ibtn{width:58px;height:58px;border-radius:50%}
+.zoombox .ibtn svg{width:32px;height:32px}
+.zoombox .zin{background:var(--sun)}
+.zoombox .zout{display:none}
+.zoombox .zout.on{display:grid}
+.zoombox .hand{display:none;background:#fff}
+.zoombox .hand.on{display:grid}
+.zoombox .hand.active{background:var(--teal);color:#fff;animation:askpulse 1.2s ease-in-out infinite}
+.app.moving .board{cursor:grab}
+.app.finding .zoombox{bottom:auto;top:96px}
+.app.finding .zoombox .hand{display:none}   /* finding: a drag already moves the picture */
 
 /* Can You Find Me? tray */
 .tray{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:0 4px 0 var(--ink);padding:8px 10px 10px;touch-action:pan-x}
@@ -152,6 +165,10 @@ button{font:inherit;color:inherit}
 .app.finding .tools,.app.finding .colors,.app.finding .done-btn{display:none}
 .marks{position:absolute;inset:0;z-index:4;pointer-events:none;display:none}
 .app.finding .marks{display:block}
+.app.game #paint,.app.game #live{visibility:hidden}
+.app.game .findbar b small{display:none}
+.app.game .fig.ask{outline:5px solid #FEC621;outline-offset:2px;border-radius:14px;animation:askpulse 1s ease-in-out infinite}
+@keyframes askpulse{50%{transform:scale(1.08)}}
 .mark{position:absolute;border:5px solid #2E9E4F;border-radius:50%;box-shadow:0 0 0 3px #fff,inset 0 0 0 3px #fff;animation:markin .5s cubic-bezier(.2,1.6,.4,1)}
 .mark i{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;background:#2E9E4F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/22px no-repeat;border:3px solid var(--ink)}
 .mark span{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 10px;font:700 16px/1 Fredoka,system-ui,sans-serif;white-space:nowrap;color:var(--ink)}
@@ -360,7 +377,11 @@ button{font:inherit;color:inherit}
       <div class="tray-head"><b id="trayTitle">Can You Find Me?</b><button class="x" id="trayClose" aria-label="Close">&times;</button></div>
       <div class="figs" id="figs"></div>
     </div>
-    <button class="ibtn zoomout" id="btnFit" aria-label="Show the whole picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/></svg></button>
+    <div class="zoombox" id="zoomBox">
+      <button class="ibtn zin" id="zoomIn" aria-label="Closer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M7 10.5h7M10.5 7v7M20.5 20.5l-4.6-4.6"/></svg></button>
+      <button class="ibtn zout" id="btnFit" aria-label="Farther"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M7 10.5h7M20.5 20.5l-4.6-4.6"/></svg></button>
+      <button class="ibtn hand" id="zoomHand" aria-label="Move the picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg></button>
+    </div>
   </main>
   <button class="done-btn" id="btnDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>I'm done!</button>
 
@@ -403,6 +424,7 @@ button{font:inherit;color:inherit}
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
     <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>Let's color and find my friends!</div></div>
     <button class="btn coral huge" id="homeGo">Let's color!</button>
+    <button class="btn green huge" id="homeFind" style="margin-top:10px">Find with Mia!</button>
     <h3 class="sec">My books</h3>
     <div class="shelf">
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
@@ -624,7 +646,7 @@ async function loadBooks() {
     try {
       const data = await (await fetch(b.dir + 'book.json')).json();
       data.pictures.forEach(p => PICTURES.push({
-        id: p.id, n: p.n, name: p.title, book: b.id, src: b.dir + 'art/' + p.id + '.webp', thumb: b.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null,
+        id: p.id, n: p.n, name: p.title, book: b.id, src: b.dir + 'art/' + p.id + '.webp', thumb: b.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null, color: p.color ? b.dir + p.color : null,
         figs: (p.figs || []).map(f => ({ img: b.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? b.dir + f.voice : null }))
       }));
     } catch (_) {}
@@ -634,8 +656,8 @@ async function loadBooks() {
     try {
       const data = await (await fetch(set.dir + 'book.json')).json();
       data.pictures.forEach(p => PICTURES.push({
-        id: p.id, n: p.n, name: p.title, book: null, season: set.id, src: set.dir + 'art/' + p.id + '.webp', thumb: set.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null,
-        figs: (p.figs || []).map(f => ({ img: set.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? set.dir + f.voice : null }))
+        id: p.id, n: p.n, name: p.title, book: null, season: set.id, src: set.dir + 'art/' + p.id + '.webp', thumb: set.dir + 'art/' + p.id + '_thumb.jpg', steps: p.steps || null, color: p.color ? set.dir + p.color : null,
+        figs: (p.figs || []).map(f => ({ img: set.dir + f.img, name: f.name, box: f.box || null, boxes: f.box ? [f.box, ...(f.more || [])] : [], voice: f.voice ? new URL(set.dir + f.voice, location.href).href : null }))   // '../ocean/voice/bell.mp3' resolved here: the iPad app could not load it with the '..' left in
       }));
     } catch (_) {}
   }
@@ -734,7 +756,7 @@ function crayonSwatch(c, name) {
 const toolBtns = [...document.querySelectorAll('.tool')];
 function drawToolIcons() { toolBtns.forEach(b => b.innerHTML = TOOL_SVG[b.dataset.tool](color)); }
 toolBtns.forEach(b => b.addEventListener('click', () => {
-  tool = b.dataset.tool;
+  tool = b.dataset.tool; setMoving(false);   // picking a tool = back to painting
   toolBtns.forEach(x => x.setAttribute('aria-pressed', x === b));
   buildSizes(); remember();
 }));
@@ -835,7 +857,10 @@ document.addEventListener('pointerdown', () => {
   COLORS.forEach(([n]) => loadBuf('voice/color-' + slug(n) + '.mp3').catch(() => {}));
 }, { once: true, capture: true });
 // iPhone leaves the sound engine asleep after a video or a call: every tap wakes it and the music comes back
-document.addEventListener('pointerdown', () => { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); syncMusic(); }, { capture: true });
+document.addEventListener('pointerdown', e => {
+  if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); syncMusic();
+  const ae = document.activeElement; if (ae && ae.matches && ae.matches('input,textarea') && !(e.target.closest && e.target.closest('input,textarea'))) ae.blur();
+}, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); syncMusic(); });
 // sheets open and close all the time: keep the music off while a video plays
 new MutationObserver(syncMusic).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -903,7 +928,7 @@ COLORS.forEach(([name, c]) => {
   b.setAttribute('aria-pressed', c === color);
   b.innerHTML = crayonSwatch(c, name);
   b.addEventListener('click', () => {
-    color = c; showColorName(name);
+    color = c; showColorName(name); setMoving(false);
     colorsEl.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (tool === 'eraser') { tool = 'crayon'; toolBtns.forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === 'crayon')); }
     drawToolIcons(); buildSizes(); remember();
@@ -933,12 +958,30 @@ function applyView() {
   view.ty = Math.min(0, Math.max(fit.cssH * (1 - view.z), view.ty));
   stage.style.transform = `translate(${fit.x + view.tx}px, ${fit.y + view.ty}px) scale(${view.z})`;
   $('#btnFit').classList.toggle('on', view.z > 1.01);
+  $('#zoomHand').classList.toggle('on', view.z > 1.01);
+  $('#zoomIn').disabled = view.z >= 7.9;
+  if (view.z <= 1.01) setMoving(false);
+}
+var moving = false, pan = null;
+function setMoving(on) { moving = !!on; app.classList.toggle('moving', moving); $('#zoomHand')?.classList.toggle('active', moving); }
+const ZSTEPS = [1, 1.6, 2.5, 4, 6];
+function zoomStep(dir) {   // keep the middle of what the child sees in the middle
+  const cx = fit.cssW / 2, cy = fit.cssH / 2;
+  const cur = view.z; let z;
+  if (dir > 0) z = ZSTEPS.find(v => v > cur + 0.05) || 8; else z = [...ZSTEPS].reverse().find(v => v < cur - 0.05) || 1;
+  const px = (cx - view.tx) / cur, py = (cy - view.ty) / cur;
+  view.z = z; view.tx = cx - px * z; view.ty = cy - py * z;
+  stage.style.transition = 'transform .25s ease-out'; applyView(); setTimeout(() => stage.style.transition = '', 280);
+  setMoving(z > 1.01 && !finding());
 }
 window.addEventListener('resize', layout);
 // iPad: after turning the tablet the window size can arrive before the screen settles; re-center when the board itself changes size
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(board);
 window.addEventListener('orientationchange', () => { setTimeout(layout, 150); setTimeout(layout, 600); });
-$('#btnFit').addEventListener('click', () => { view = { z: 1, tx: 0, ty: 0 }; applyView(); });
+$('#btnFit').addEventListener('click', () => zoomStep(-1));
+$('#zoomIn').addEventListener('click', () => zoomStep(1));
+$('#zoomHand').addEventListener('click', () => setMoving(!moving));
+$('#zoomBox').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ---------- Drawing ---------- */
 const pointers = new Map();
@@ -1068,11 +1111,12 @@ board.addEventListener('pointerdown', e => {
   board.setPointerCapture?.(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
-    if (finding()) tap = { id: e.pointerId, x: e.clientX, y: e.clientY };   // finding friends: a tap, no paint
+    if (finding()) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (view.z > 1.01) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty }; }   // finding friends: a tap, no paint (drag = move when closer)
+    else if (moving) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };   // magnifier on: one finger moves the picture
     else beginStroke(e);
   }
   else if (pointers.size === 2) {
-    tap = null;
+    tap = null; pan = null;
     if (stroke) endStroke(false);
     startGesture();
   }
@@ -1083,12 +1127,14 @@ board.addEventListener('pointermove', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 36) tap = null;   // a pencil or a little finger wobbles: still a tap
   if (gesture) moveGesture();
+  else if (pan && pan.id === e.pointerId && !tap) { view.tx = pan.tx + e.clientX - pan.x; view.ty = pan.ty + e.clientY - pan.y; applyView(); }
   else if (stroke && stroke.id === e.pointerId) moveStroke(e);
   e.preventDefault();
 });
 function lift(e) {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
+  if (pan && pan.id === e.pointerId) pan = null;
   if (tap && tap.id === e.pointerId) { const t = tap; tap = null; if (e.type !== 'pointercancel' && !gesture) tapFind(e); }
   if (stroke && stroke.id === e.pointerId) endStroke(e.type !== 'pointercancel');
   if (gesture && pointers.size < 2) { gesture = null; if (view.z < 1.2) { view = { z: 1, tx: 0, ty: 0 }; applyView(); } }   // barely zoomed: back to the whole picture, centered
@@ -1349,12 +1395,13 @@ $('#btnUndo').addEventListener('click', () => undo());
 
 /* ---------- Sheets ---------- */
 function openSheet(id) { $(id).classList.add('on'); }
-function closeSheets() { const wv = document.getElementById('welcomeVid'); if (wv) wv.pause(); $('#winDance').pause(); document.querySelectorAll('.scrim').forEach(s => s.classList.remove('on')); if (gateCancel) { const g = gateCancel; gateCancel = null; g(); } }
+function closeSheets() { try { const ae = document.activeElement; if (ae && ae.matches('input,textarea')) ae.blur(); } catch (_) {}   // a name box left focused made iPad show "Paste" on every tap
+  const wv = document.getElementById('welcomeVid'); if (wv) wv.pause(); $('#winDance').pause(); document.querySelectorAll('.scrim').forEach(s => s.classList.remove('on')); if (gateCancel) { const g = gateCancel; gateCancel = null; g(); } }
 document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-close]')) closeSheets(); }));
 $('#btnClear').addEventListener('click', () => openSheet('#sheetClear'));
 $('#doClear').addEventListener('click', () => { pushUndo(); pctx.clearRect(0, 0, W, H); autosave(); closeSheets(); });
 $('#btnSave').addEventListener('click', () => { $('#shareMsg').textContent = ''; openSheet('#sheetSave'); });
-$('#btnPics').addEventListener('click', () => { renderPicks(); openSheet('#sheetPics'); });
+$('#btnPics').addEventListener('click', () => { pickFor = 'paint'; renderPicks(); openSheet('#sheetPics'); });
 
 const LOCK = '<span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#14263A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 function pickButton(p) {
@@ -1365,15 +1412,17 @@ function pickButton(p) {
   b.innerHTML = (p.thumb ? `<img src="${p.thumb}" alt="" loading="lazy">` : `<div class="blank">Draw anything!</div>`) + `<span>${p.name}</span>` + (open ? '' : LOCK);
   b.addEventListener('click', async () => {
     if (!open) { openShop(p); return; }
+    if (pickFor === 'find') { openGame(p); return; }
     closeSheets(); await openPicture(p);
     if (p.src) openSheet('#sheetMode');   // step by step (whole parts: all the hair, all the wall) or free
   });
   return b;
 }
+let pickFor = 'paint';   // the same picture list opens a picture to paint or to play Find with Mia
 function renderPicks() {
   const free = $('#picksFree'), book = $('#picksBook'), xmas = $('#picksXmas');
   free.innerHTML = ''; book.innerHTML = ''; xmas.innerHTML = '';
-  PICTURES.forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
+  PICTURES.filter(p => pickFor !== 'find' || (p.color && (p.figs || []).length)).forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
   $('#xmasSec').hidden = !xmas.children.length;
   const has = owned().includes('ocean');
   $('#btnShopOcean').hidden = has;
@@ -1491,8 +1540,9 @@ $('#welcomeGo').addEventListener('click', closeWelcome);
 $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWelcome') closeWelcome(); });
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 function hideHome() { home.classList.remove('on'); }
-$('#homeGo').addEventListener('click', () => { hideHome(); renderPicks(); openSheet('#sheetPics'); });   // always let the child choose the picture
-$('#homeOcean').addEventListener('click', () => { hideHome(); renderPicks(); openSheet('#sheetPics'); });
+$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
+$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });   // always let the child choose the picture
+$('#homeOcean').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
 $('#homeParents').addEventListener('click', async () => { if (await parentalGate()) { gateCancel = null; $('#parentsMsg').textContent = ''; openSheet('#sheetParents'); } });
 $('#parentsRestore').addEventListener('click', async () => {
   const msg = $('#parentsMsg');
@@ -1508,15 +1558,16 @@ document.querySelector('.brand').addEventListener('click', e => { e.preventDefau
 const tray = $('#tray'), figsEl = $('#figs'), marks = $('#marks');
 function finding() { return app.classList.contains('finding'); }
 function foundMap() { try { return JSON.parse(localStorage.getItem('colorme-found')) || {}; } catch (_) { return {}; } }
-function foundList() { return foundMap()[current.id] || []; }
-function setFound(list) { const m = foundMap(); m[current.id] = list; try { localStorage.setItem('colorme-found', JSON.stringify(m)); } catch (_) {} }
+function fkey() { return (app.classList.contains('game') ? 'g:' : '') + current.id; }
+function foundList() { return foundMap()[fkey()] || []; }
+function setFound(list) { const m = foundMap(); m[fkey()] = list; try { localStorage.setItem('colorme-found', JSON.stringify(m)); } catch (_) {} }
 function renderFind() {
   const figs = current.figs || [];
   const found = foundList();
   figsEl.innerHTML = '';
   figs.forEach((f, i) => {
     const b = document.createElement('button');
-    b.className = 'fig' + (f.box ? '' : ' manual'); b.setAttribute('aria-pressed', found.includes(i));
+    b.className = 'fig' + (f.box ? '' : ' manual') + (game && i === asking ? ' ask' : ''); b.setAttribute('aria-pressed', found.includes(i));
     b.innerHTML = `<img src="${f.img}" alt=""><span>${f.name}</span>`;
     b.addEventListener('click', () => {
       if (f.box) { b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); missAt(null, 'Find me in your picture!'); mia('find-me'); return; }
@@ -1528,6 +1579,37 @@ function renderFind() {
   $('#findCount').textContent = `${found.length}/${figs.length}`;
   marks.innerHTML = '';
   found.forEach(i => { const f = figs[i]; if (f) f.boxes.forEach(b => addMark(f, b)); });
+}
+/* ---------- Find with Mia: the picture already colored, Mia asks "Where is the crab?" one by one (Manuela, 4 Dec) ---------- */
+let game = false, asking = -1;
+function endGame() { game = false; asking = -1; app.classList.remove('game'); }
+function leaveGame() { endGame(); exitFind(); showHome(); }
+async function openGame(p) {
+  closeSheets(); hideHome();
+  await openPicture(p);
+  game = true; app.classList.add('game');
+  lines.src = p.color; await lines.decode().catch(() => {});
+  setFound([]);
+  app.classList.add('finding'); tray.hidden = false; renderFind();
+  view = { z: 1, tx: 0, ty: 0 }; layout();
+  setTimeout(askNext, 400);
+}
+function askNext() {
+  if (!game) return;
+  const found = foundList(), figs = current.figs || [];
+  asking = figs.findIndex((f, i) => !found.includes(i));
+  renderFind();
+  if (asking < 0) return;
+  const f = figs[asking];
+  $('#findBar b').firstChild.textContent = `Where is the ${f.name.toLowerCase()}?`;
+  mia('where-is', () => say(f), null);
+}
+const CHEERS = ['yay', 'wow-super', 'you-found-it'];
+function gameFound(i, last) {
+  const f = current.figs[i];
+  $('#findBar b').firstChild.textContent = `Yay! The ${f.name.toLowerCase()}!`;
+  if (last) return;   // celebrate() says "You found them all!"
+  mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => setTimeout(askNext, 300), 'good-job');
 }
 function addMark(f, box) {
   const [x, y, w, h] = box, pad = 0.012;
@@ -1559,6 +1641,7 @@ function tapFind(e) {
 }
 function foundIt(i) {
   const list = foundList(); list.push(i); setFound(list);
+  if (game) { gameFound(i, list.length >= current.figs.length); renderFind(); hooray(i); if (list.length >= current.figs.length) setTimeout(celebrate, 1600); return; }
   say(current.figs[i]);
   renderFind();
   hooray(i);
@@ -1568,12 +1651,13 @@ function enterFind(e) {
   const fromCheer = $('#sheetCheer').classList.contains('on');   // Mia just said "let's find my friends"
   closeSheets();
   if (foundList().length >= (current.figs || []).length) setFound([]);   // play again
+  $('#findBar b').firstChild.textContent = 'Can You Find Me?';
   app.classList.add('finding'); tray.hidden = false; renderFind(); if (!fromCheer) mia('find-friends');
   view = { z: 1, tx: 0, ty: 0 }; layout();
 }
 function exitFind() { app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
-$('#findExit').addEventListener('click', exitFind);
-$('#trayClose').addEventListener('click', exitFind);
+$('#findExit').addEventListener('click', () => game ? leaveGame() : exitFind());
+$('#trayClose').addEventListener('click', () => game ? leaveGame() : exitFind());
 tray.addEventListener('pointerdown', e => e.stopPropagation());
 $('#findBar').addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -1591,12 +1675,18 @@ function nextPicture() {
   return list[(i + 1) % list.length] || list[0];
 }
 async function goNext() {
+  if (game) {   // Find with Mia: the next picture that has its colored version
+    const list = PICTURES.filter(p => p.color && (p.figs || []).length), i = list.findIndex(p => p.id === current.id);
+    const n = list[(i + 1) % list.length]; closeSheets();
+    if (!unlocked(n)) { endGame(); exitFind(); openShop(n); return; }
+    openGame(n); return;
+  }
   const n = nextPicture(), stay = guidedFlow || !!guide; closeSheets(); exitFind();
   if (!unlocked(n)) { openShop(n); return; }
   await openPicture(n);
   if (stay && n.src) { setMode(n.id, 'steps'); startGuide(); }
 }
-function goAll() { closeSheets(); exitFind(); renderPicks(); openSheet('#sheetPics'); }
+function goAll() { closeSheets(); if (game) endGame(); exitFind(); renderPicks(); openSheet('#sheetPics'); }
 function goSave() { closeSheets(); $('#shareMsg').textContent = ''; openSheet('#sheetSave'); }
 function finishButtons(box) {
   box.innerHTML = '';
@@ -1659,6 +1749,7 @@ function celebrate() {
   if (!finding()) return;
   $('#winTitle').innerHTML = ''; $('#winTitle').append(`You found them all${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'Shall we do the next one?');
   closeSheets(); finishButtons($('#winBtns')); openSheet('#sheetWin'); confetti();
+  if (game) { const box = $('#winBtns'); box.innerHTML = ''; box.append(bigBtn('Next picture', 'coral', goNext), bigBtn('All pictures', '', goAll), bigBtn('Home', 'sun', () => { closeSheets(); leaveGame(); })); }
   // Mia says it, then dances to her song
   const dv = $('#winDance'); dv.currentTime = 0; dv.pause();
   mia('found-all', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
@@ -2017,6 +2108,7 @@ $('#btnHome').addEventListener('click', () => { closeSheets(); showHome(); });
 /* ---------- Open a picture ---------- */
 async function openPicture(p) {
   guidedFlow = false;
+  if (game) endGame();
   if (guide) stopGuide();
   if (saveTimer) { clearTimeout(saveTimer); await new Promise(r => paint.toBlob(b => idb('readwrite', s => s.put(b, current.id)).then(r, r), 'image/png')); saveTimer = 0; }
   if (!unlocked(p)) p = PICTURES.find(unlocked) || BLANK;
