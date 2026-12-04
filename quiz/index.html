@@ -208,13 +208,14 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
   <!-- 8 · Pick your free page (first screen for ad visitors, 2026-11-23) -->
   <section class="step" data-step="8" hidden>
     <div class="hook"><b>Free coloring page</b> for your little artist</div>
-    <h1 class="pickh">Choose your FREE coloring page</h1>
-    <p class="picks">1. Tap a picture &nbsp;2. Type your email &nbsp;3. Print it now!</p>
+    <h1 class="pickh">Pick &amp; download your FREE coloring page</h1>
+    <p class="picks">Tap a picture, type your email and print it now!</p>
     <div class="pickgrid">
-      <button class="pk" type="button" data-page="twinkle" aria-pressed="false"><img src="img/pick_twinkle.webp" alt="Twinkle the Sea Star coloring page" width="300" height="300">Twinkle</button>
+      <button class="pk" type="button" data-page="twinkle" aria-pressed="true"><img src="img/pick_twinkle.webp" alt="Twinkle the Sea Star coloring page" width="300" height="300">Twinkle</button>
       <button class="pk" type="button" data-page="finn" aria-pressed="false"><img src="img/pick_finn.webp" alt="Finn the Clownfish coloring page" width="300" height="300">Finn</button>
       <button class="pk" type="button" data-page="shelly" aria-pressed="false"><img src="img/pick_shelly.webp" alt="Shelly the Sea Turtle coloring page" width="300" height="300">Shelly</button>
     </div>
+    <div id="pick-form-slot" style="margin-top:18px"></div>
   </section>
 
   <!-- 1 · Themes -->
@@ -479,7 +480,9 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
   // Visitors who already chose a page on the home page (?page=) skip the picker. Materials step retired 2026-11-20.
   var chosen = '';
   // 2026-11-30: 65% left at the first question, so the questions moved after the email: pick a page -> email -> page (+ optional one-tap vote).
-  var SEQ = params.get('page') ? [5] : [8,5];
+  // 2026-12-04: 196 saw the picker, 4 tapped, so the email form now sits under the pictures on the same screen (one step).
+  var SEQ = params.get('page') ? [5] : [8];
+  if(SEQ[0] === 8) chosen = 'twinkle';
   prog.innerHTML = SEQ.map(function(){ return '<span></span>' }).join('');
   function after(n){ return SEQ[SEQ.indexOf(n)+1] || 5 }
   function before(n){ return SEQ[Math.max(0,SEQ.indexOf(n)-1)] }
@@ -521,7 +524,8 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
       chosen = b.dataset.page;
       document.querySelectorAll('.pk').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false') });
       gc('quiz-pick-'+chosen);
-      setTimeout(function(){ show(after(8)) }, 260);
+      var pg = PAGES[chosen]; document.getElementById('e-page-img').src = '../assets/img/color/'+pg.f+'_color.webp'; document.getElementById('e-page-title').textContent = pg.t;
+      var f = document.getElementById('lead'); if(f && f.getBoundingClientRect().top > window.innerHeight - 120) f.scrollIntoView({behavior:'smooth', block:'start'});
     });
   });
   document.getElementById('other-next').addEventListener('click', function(){ show(after(1)) });
@@ -603,6 +607,12 @@ footer .site{font:700 17px/1 var(--display);color:var(--ink);text-decoration:non
 
   /* ---------- email step ---------- */
   var form = document.getElementById('lead'), err = document.getElementById('err'), sendBtn = document.getElementById('send');
+  if(SEQ[0] === 8){   // ad visitors: pictures + email on one screen
+    var slot = document.getElementById('pick-form-slot');
+    slot.appendChild(form);
+    sendBtn.textContent = 'Download my free page';
+    document.getElementById('email').addEventListener('focus', function once(){ gc('quiz-email-focus'); this.removeEventListener('focus', once); });
+  }
   form.addEventListener('submit', function(e){
     e.preventDefault();
     var email = document.getElementById('email').value.trim();
