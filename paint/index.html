@@ -1081,7 +1081,7 @@ board.addEventListener('pointerdown', e => {
 board.addEventListener('pointermove', e => {
   if (!pointers.has(e.pointerId)) return;
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 14) tap = null;
+  if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 36) tap = null;   // a pencil or a little finger wobbles: still a tap
   if (gesture) moveGesture();
   else if (stroke && stroke.id === e.pointerId) moveStroke(e);
   e.preventDefault();
@@ -1546,7 +1546,7 @@ function missAt(e, text) {
 }
 function tapFind(e) {
   const p = toCanvas(e), fx = p.x / W, fy = p.y / H, figs = current.figs || [];
-  const slack = 0.025;   // little fingers: a bit of room around each friend
+  const slack = 0.045;   // little fingers: a bit of room around each friend
   let hit = -1, area = Infinity;
   figs.forEach((f, i) => {
     f.boxes.forEach(([x, y, w, h]) => {
