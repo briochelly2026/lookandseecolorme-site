@@ -1424,7 +1424,8 @@ function pickButton(p) {
   const open = unlocked(p);
   b.className = 'pick' + (open ? '' : ' locked'); b.setAttribute('aria-current', p.id === current.id);
   b.setAttribute('aria-label', p.name + (open ? '' : ' (locked)'));
-  b.innerHTML = (p.thumb ? `<img src="${p.thumb}" alt="" loading="lazy">` : `<div class="blank">Draw anything!</div>`) + `<span>${p.name}</span>` + (open ? '' : LOCK);
+  const th = pickFor === 'find' && p.color ? p.color.replace('.webp', '_thumb.jpg') : p.thumb;   // Find: the same pictures, already colored
+  b.innerHTML = (th ? `<img src="${th}" alt="" loading="lazy">` : `<div class="blank">Draw anything!</div>`) + `<span>${p.name}</span>` + (open ? '' : LOCK);
   b.addEventListener('click', async () => {
     if (!open) { openShop(p); return; }
     if (pickFor === 'find') { openGame(p); return; }
