@@ -834,12 +834,15 @@ let audioCtx = null, noiseBuf = null, scratch = null;
 function fx() {
   if (!audioCtx) {
     try {
+      // iPhone mutes Web Audio with the silent switch unless the page asks for 'playback' (like a video does)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     } catch (_) { audioCtx = null; }
   }
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  // iPhone: after a video (or a call) the sound engine is left 'interrupted', not only 'suspended': wake it in both cases
+  if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 const SCRATCH = { crayon: ['bandpass', 2600, 0.9, 0.22], marker: ['bandpass', 1300, 1.6, 0.12], paint: ['lowpass', 700, 0.7, 0.2], eraser: ['lowpass', 1800, 0.7, 0.12] };
