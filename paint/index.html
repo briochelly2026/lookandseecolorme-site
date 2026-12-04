@@ -1555,8 +1555,8 @@ $('#welcomeGo').addEventListener('click', closeWelcome);
 $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWelcome') closeWelcome(); });
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 function hideHome() { home.classList.remove('on'); }
-$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
-$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });   // always let the child choose the picture
+$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('find-friends')); });   // Wow! Super! Let's find my friends! (voices we already have)
+$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('birthday-paint')); });   // Wow! Super! Let's paint something special today!   // always let the child choose the picture
 $('#homeOcean').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
 $('#homeParents').addEventListener('click', async () => { if (await parentalGate()) { gateCancel = null; $('#parentsMsg').textContent = ''; openSheet('#sheetParents'); } });
 $('#parentsRestore').addEventListener('click', async () => {
