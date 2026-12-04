@@ -132,6 +132,9 @@ button{font:inherit;color:inherit}
 .findbar .count{flex:none;font:700 20px/1 Fredoka,system-ui,sans-serif;background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 12px}
 @media (max-width:480px){.guidebar .lupa,.guidebar .count{display:none}.guidebar b{font-size:18px}}
 .findbar .next{flex:none;border:3px solid var(--ink);background:var(--coral);color:#fff;border-radius:999px;font:700 18px/1 Fredoka,system-ui,sans-serif;padding:9px 14px;box-shadow:0 3px 0 var(--ink);cursor:pointer}
+.findbar .back{background:var(--teal,#1FA6B1)}
+.findbar .back[disabled]{opacity:.4}
+@media (max-width:480px){.guidebar .next{font-size:15px;padding:8px 10px}}
 .findbar .x{flex:none;border:0;background:none;font:700 32px/1 Fredoka,system-ui,sans-serif;width:40px;height:40px;cursor:pointer;color:var(--ink)}
 .app.finding .findbar:not(.guidebar){display:flex}
 /* Step by step: one part of the drawing lights up at a time */
@@ -343,7 +346,7 @@ button{font:inherit;color:inherit}
       <svg class="lupa" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="#FEC621" stroke="#14263A" stroke-width="2" stroke-linejoin="round"/></svg>
       <b id="guideText">Color the bright part!<small id="guideSub">Step 1</small></b>
       <span class="count" id="guideCount">0/0</span>
-      <button class="next" id="guideNext" aria-label="Next part">Next &#9654;</button>
+      <button class="next back" id="guidePrev" aria-label="Previous part">&#9664; Back</button><button class="next" id="guideNext" aria-label="Next part">Next &#9654;</button>
       <button class="x" id="guideExit" aria-label="Back to free painting">&times;</button>
     </div>
     <div class="findbar" id="findBar" role="status">
@@ -526,7 +529,7 @@ button{font:inherit;color:inherit}
 <!-- Picture finished -->
 <div class="scrim" id="sheetWin" role="dialog" aria-modal="true" aria-labelledby="winTitle">
   <div class="sheet">
-    <div class="cheer"><video class="mia-dance" id="winDance" src="img/mia-dance.mp4" poster="img/mia-dance.jpg" playsinline preload="auto"></video><div class="bubble" id="winTitle">You found them all!<br>Shall we do the next one?</div></div>
+    <div class="cheer"><video class="mia-dance" id="winDance" src="img/mia-dance.mp4" poster="img/mia-dance.jpg" playsinline muted preload="auto"></video><div class="bubble" id="winTitle">You found them all!<br>Shall we do the next one?</div></div>
     <div class="big" id="winBtns"></div>
   </div>
 </div>
@@ -591,6 +594,7 @@ button{font:inherit;color:inherit}
     <h2 id="gateTitle">Grown-ups only</h2>
     <p>Please answer to continue: <b id="gateQ"></b></p>
     <div class="gate" id="gateOpts"></div>
+    <p id="gateMsg" role="alert" style="color:#E5322D;font-weight:700;min-height:1.3em;margin:8px 0 0"></p>
     <p class="note"><button class="linkbtn" data-close>Cancel</button></p>
   </div>
 </div>
@@ -759,7 +763,7 @@ const colorsEl = $('#colors');
 let nameTimer = 0;
 // Sound runs through Web Audio: on iPhone an <audio> element's volume can't be changed (the song drowned Mia)
 // and new <audio> clips could start late and say the previous word. Clips are decoded once and kept.
-const MUSIC_VOL = 0.16, MUSIC_DUCK = 0.03;
+const MUSIC_VOL = 0.26, MUSIC_DUCK = 0.03;
 const bufs = new Map();
 function loadBuf(src) {
   const ac = fx(); if (!ac) return Promise.reject(new Error('no audio'));
@@ -786,7 +790,7 @@ function stopVoice() {
   voiceTok++;
   if (voiceNode) { try { voiceNode.onended = null; voiceNode.stop(); } catch (_) {} voiceNode = null; }
 }
-function play(src, then) {
+function play(src, then, alt) {
   stopVoice();
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
   const tok = voiceTok, ac = buses();
@@ -797,7 +801,7 @@ function play(src, then) {
     const n = voiceNode = ac.createBufferSource(); n.buffer = buf; n.connect(voiceGain);
     n.onended = () => { if (tok !== voiceTok) return; voiceNode = null; duck(false); if (then) then(); };
     n.start();
-  }).catch(() => { if (tok === voiceTok) { duck(false); if (then) then(); } });
+  }).catch(() => { if (tok !== voiceTok) return; if (alt) { play(alt, then); return; } duck(false); if (then) then(); });
 }
 /* ---------- Sounds: Mia's song softly in the background (button to turn it off) + crayon sounds ---------- */
 const MUSIC_SRC = 'voice/music-loop.mp3';
@@ -808,6 +812,7 @@ const music = {
     musicWant = true; const ac = buses(); if (!ac) return Promise.resolve();
     return loadBuf(MUSIC_SRC).then(buf => {
       if (!musicWant || musicNode) return;
+      fx();
       const n = musicNode = ac.createBufferSource(); n.buffer = buf; n.loop = true; n.connect(musicGain); n.start();
     });
   },
@@ -818,7 +823,8 @@ function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $(
 function syncMusic() {
   document.querySelectorAll('[data-music]').forEach(b => b.setAttribute('aria-pressed', musicOn));
   const want = musicOn && !videoPlaying() && !document.hidden;
-  if (want && !musicWant) music.play().catch(() => {}); else if (!want && musicWant) music.pause();
+  if (want && !musicWant) music.play().catch(() => { musicWant = false; });   // failed: try again on the next tap
+  else if (!want && musicWant) music.pause();
 }
 document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); musicOn = !musicOn; try { localStorage.setItem('colorme-music', musicOn ? 'on' : 'off'); } catch (_) {} syncMusic();
@@ -828,6 +834,8 @@ document.addEventListener('pointerdown', () => {
   fx(); syncMusic();
   COLORS.forEach(([n]) => loadBuf('voice/color-' + slug(n) + '.mp3').catch(() => {}));
 }, { once: true, capture: true });
+// iPhone leaves the sound engine asleep after a video or a call: every tap wakes it and the music comes back
+document.addEventListener('pointerdown', () => { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); syncMusic(); }, { capture: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopVoice(); syncMusic(); });
 // sheets open and close all the time: keep the music off while a video plays
 new MutationObserver(syncMusic).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -873,7 +881,7 @@ function bloop() {   // the paint bucket's pour
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.32);
 }
-function mia(line, then) { play('voice/say-' + line + '.mp3', then); }
+function mia(line, then, alt) { play('voice/say-' + line + '.mp3', then, alt && ('voice/say-' + alt + '.mp3')); }
 function slug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function showColorName(name) {
   const el = $('#colorName'); el.textContent = name; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -1247,7 +1255,12 @@ function nextStep() {
   // skip spaces that are already colored
   do { guide.at++; } while (guide.at < guide.steps.length && covered(guide.steps[guide.at]) >= 0.7);
   if (guide.at >= guide.steps.length) { finishGuide(); return; }
+  showStep();
+}
+function prevStep() { if (guide && guide.at > 0) { guide.at--; showStep(); } }
+function showStep() {
   const st = guide.steps[guide.at];
+  $('#guidePrev').disabled = guide.at === 0;
   gctx.clearRect(0, 0, W, H);
   gctx.globalCompositeOperation = 'source-over'; gctx.fillStyle = 'rgba(20,38,58,.32)'; gctx.fillRect(0, 0, W, H);
   gctx.globalCompositeOperation = 'destination-out'; gctx.drawImage(st.mask, 0, 0);
@@ -1293,14 +1306,15 @@ function checkStep() {
   setTimeout(() => { stepBusy = false; if (guide) nextStep(); }, 1300);
 }
 const stepFx = document.createElement('div'); stepFx.className = 'marks'; stepFx.style.display = 'block'; $('#stage').appendChild(stepFx);
+let guidedFlow = false;   // finished a picture part by part: "Next picture" goes on part by part (Manuela, 4 Dec)
 function finishGuide() {
-  stopGuide(); setMode(current.id, 'free');
+  stopGuide(); setMode(current.id, 'free'); guidedFlow = true;
   $('#winTitle').innerHTML = ''; $('#winTitle').append(`You did it${kidName() ? ', ' + kidName() : ''}!`, document.createElement('br'), 'What a beautiful picture!');
   closeSheets(); finishButtons($('#winBtns'));
   if ((current.figs || []).length) $('#winBtns').prepend(bigBtn('Find my friends!', 'green', enterFind));
   openSheet('#sheetWin'); confetti();
   const dv = $('#winDance'); dv.currentTime = 0;
-  mia('good-job', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); });
+  mia('you-did-it', () => { if ($('#sheetWin').classList.contains('on')) dv.play().catch(() => {}); }, 'good-job');
 }
 // each picture remembers how it is being painted, so "My art" opens it the same way (Manuela, 3 Dec)
 function modes() { try { return JSON.parse(localStorage.getItem('colorme-mode')) || {}; } catch (_) { return {}; } }
@@ -1309,6 +1323,7 @@ $('#modeStep').addEventListener('click', () => { setMode(current.id, 'steps'); s
 $('#modeFree').addEventListener('click', () => { setMode(current.id, 'free'); stopGuide(); closeSheets(); });
 $('#guideExit').addEventListener('click', () => { setMode(current.id, 'free'); stopGuide(); });
 $('#guideNext').addEventListener('click', e => { e.stopPropagation(); if (guide && !stepBusy) { chime(); nextStep(); } });
+$('#guidePrev').addEventListener('click', e => { e.stopPropagation(); if (guide && !stepBusy) { chime(); prevStep(); } });
 $('#guideBar').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ---------- Undo ---------- */
@@ -1345,7 +1360,7 @@ function pickButton(p) {
   b.addEventListener('click', async () => {
     if (!open) { openShop(p); return; }
     closeSheets(); await openPicture(p);
-    if (p.src && p.steps) openSheet('#sheetMode');   // step by step (whole parts: all the hair, all the wall) or free
+    if (p.src) openSheet('#sheetMode');   // step by step (whole parts: all the hair, all the wall) or free
   });
   return b;
 }
@@ -1368,24 +1383,42 @@ function openShop(p) {
   $('#shopMsg').textContent = '';
   openSheet('#sheetShop');
 }
+// A grown-up who answered right is not asked again for 10 minutes; a wrong answer gets "Try again!" and a new sum
+let gateOkUntil = 0;
 function parentalGate() {
+  if (Date.now() < gateOkUntil) return Promise.resolve(true);
   return new Promise(resolve => {
-    const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6), ans = a * b;
-    const opts = new Set([ans]);
-    while (opts.size < 4) opts.add(Math.max(2, ans + (Math.floor(Math.random() * 9) - 4) * (Math.random() < .5 ? 1 : a)));
-    $('#gateQ').textContent = `${a} \u00d7 ${b} = ?`;
-    const box = $('#gateOpts'); box.innerHTML = '';
-    [...opts].sort(() => Math.random() - .5).forEach(v => {
-      const btn = document.createElement('button'); btn.textContent = v;
-      btn.addEventListener('click', () => { gateCancel = null; closeSheets(); resolve(v === ans); });
-      box.appendChild(btn);
-    });
+    function ask(again) {
+      const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6), ans = a * b;
+      const opts = new Set([ans]);
+      while (opts.size < 4) opts.add(Math.max(2, ans + (Math.floor(Math.random() * 9) - 4) * (Math.random() < .5 ? 1 : a)));
+      $('#gateQ').textContent = `${a} \u00d7 ${b} = ?`;
+      $('#gateMsg').textContent = again ? 'Try again!' : '';
+      const box = $('#gateOpts'); box.innerHTML = '';
+      [...opts].sort(() => Math.random() - .5).forEach(v => {
+        const btn = document.createElement('button'); btn.textContent = v;
+        btn.addEventListener('click', () => {
+          if (v !== ans) { ask(true); return; }
+          gateOkUntil = Date.now() + 10 * 60 * 1000;
+          gateCancel = null; closeSheets(); resolve(true);
+        });
+        box.appendChild(btn);
+      });
+    }
     closeSheets();
+    ask(false);
     gateCancel = () => resolve(false);
     openSheet('#sheetGate');
   });
 }
 let gateCancel = null;
+// after buying or restoring: the menu with the book's pictures, now unlocked (Manuela, 4 Dec)
+function showBookPics() {
+  closeSheets(); hideHome(); renderPicks(); openSheet('#sheetPics');
+  requestAnimationFrame(() => $('#picksBook').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
+// the store can take long to answer: never leave the grown-up with a button that seems to do nothing
+function withTimeout(pr, ms, fallback) { return Promise.race([pr, new Promise(r => setTimeout(() => r(fallback), ms))]); }
 async function unlockBook(restore) {
   const ok = await parentalGate(); gateCancel = null;
   if (!ok) return;
@@ -1393,18 +1426,15 @@ async function unlockBook(restore) {
   const msg = $('#shopMsg');
   let got = false;
   if (Store.available) {
-    try { got = restore ? (await Store.restore()).includes(BOOKS[0].product) : await Store.buy(BOOKS[0].product); } catch (_) { got = false; }
+    msg.textContent = restore ? 'Checking your purchases\u2026' : '';
+    try { got = restore ? (await withTimeout(Store.restore(), 30000, [])).includes(BOOKS[0].product) : await Store.buy(BOOKS[0].product); } catch (_) { got = false; }
     if (!got) msg.textContent = restore ? 'No earlier purchase found on this account.' : 'The purchase did not go through. Nothing was charged.';
   } else if (DEMO_PURCHASES) {
     got = true;
   } else {
     msg.textContent = 'The full book is coming soon to the App Store and Google Play. Enjoy the free pictures for now!';
   }
-  if (got) {
-    addOwned('ocean');
-    closeSheets();
-    if (shopFor) await openPicture(shopFor); else { renderPicks(); openSheet('#sheetPics'); }
-  }
+  if (got) { addOwned('ocean'); showBookPics(); }
 }
 $('#doBuy').addEventListener('click', () => unlockBook(false));
 $('#doRestore').addEventListener('click', () => unlockBook(true));
@@ -1461,8 +1491,9 @@ $('#homeParents').addEventListener('click', async () => { if (await parentalGate
 $('#parentsRestore').addEventListener('click', async () => {
   const msg = $('#parentsMsg');
   if (!Store.available) { msg.textContent = 'Purchases are available in the app from the App Store or Google Play.'; return; }
-  let ids = []; try { ids = await Store.restore(); } catch (_) {}
-  if (ids.includes(BOOKS[0].product)) { addOwned('ocean'); msg.textContent = 'Ocean Animals is unlocked!'; showHome(); }
+  msg.textContent = 'Checking your purchases\u2026';
+  let ids = []; try { ids = await withTimeout(Store.restore(), 30000, []); } catch (_) {}
+  if (ids.includes(BOOKS[0].product)) { addOwned('ocean'); showBookPics(); }
   else msg.textContent = 'No earlier purchase found on this account.';
 });
 document.querySelector('.brand').addEventListener('click', e => { e.preventDefault(); showHome(); });
@@ -1553,10 +1584,11 @@ function nextPicture() {
   const i = list.findIndex(p => p.id === current.id);
   return list[(i + 1) % list.length] || list[0];
 }
-function goNext() {
-  const n = nextPicture(); closeSheets(); exitFind();
+async function goNext() {
+  const n = nextPicture(), stay = guidedFlow || !!guide; closeSheets(); exitFind();
   if (!unlocked(n)) { openShop(n); return; }
-  openPicture(n);
+  await openPicture(n);
+  if (stay && n.src) { setMode(n.id, 'steps'); startGuide(); }
 }
 function goAll() { closeSheets(); exitFind(); renderPicks(); openSheet('#sheetPics'); }
 function goSave() { closeSheets(); $('#shareMsg').textContent = ''; openSheet('#sheetSave'); }
@@ -1571,7 +1603,7 @@ $('#btnDone').addEventListener('click', () => {
   $('#cheerText').textContent = hasFriends ? 'Now, can you find my friends in your picture?' : 'Shall we do the next one?';
   if (hasFriends) { box.innerHTML = ''; box.append(bigBtn('Find my friends!', 'green', enterFind), bigBtn('Keep painting', '', closeSheets)); }
   else finishButtons(box);
-  openSheet('#sheetCheer'); mia(hasFriends ? 'done-find' : 'good-job');   // "Good job! ... Now, let's find my friends!"
+  openSheet('#sheetCheer'); mia(hasFriends ? 'done-find' : 'good-job', null, 'good-job');   // "Good job! ... Now, let's find my friends!"
 });
 
 // Repeat with me: every friend, one by one, then the next picture
@@ -1932,7 +1964,7 @@ async function myArt() {        // every painted picture, newest first
 }
 function openArtPiece(p) { return async () => {
   closeSheets(); hideHome(); exitFind(); await openPicture(p);
-  if (p.steps && modes()[p.id] === 'steps') startGuide();   // painted part by part: carry on part by part
+  if (p.src && modes()[p.id] === 'steps') startGuide();   // painted part by part: carry on part by part
 }; }
 async function renderHomeArt() {
   const shelf = $('#homeArtShelf'), art = await myArt();
@@ -1977,6 +2009,7 @@ $('#btnHome').addEventListener('click', () => { closeSheets(); showHome(); });
 
 /* ---------- Open a picture ---------- */
 async function openPicture(p) {
+  guidedFlow = false;
   if (guide) stopGuide();
   if (saveTimer) { clearTimeout(saveTimer); await new Promise(r => paint.toBlob(b => idb('readwrite', s => s.put(b, current.id)).then(r, r), 'image/png')); saveTimer = 0; }
   if (!unlocked(p)) p = PICTURES.find(unlocked) || BLANK;
