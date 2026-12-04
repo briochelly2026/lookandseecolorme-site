@@ -932,6 +932,9 @@ function applyView() {
   $('#btnFit').classList.toggle('on', view.z > 1.01);
 }
 window.addEventListener('resize', layout);
+// iPad: after turning the tablet the window size can arrive before the screen settles; re-center when the board itself changes size
+if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(board);
+window.addEventListener('orientationchange', () => { setTimeout(layout, 150); setTimeout(layout, 600); });
 $('#btnFit').addEventListener('click', () => { view = { z: 1, tx: 0, ty: 0 }; applyView(); });
 
 /* ---------- Drawing ---------- */
