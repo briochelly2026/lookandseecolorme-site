@@ -73,6 +73,12 @@ button{font:inherit;color:inherit}
 .hello .mia{width:min(170px,40vw);height:auto;flex:none}
 .bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:12px 14px;font:700 19px/1.25 Fredoka,system-ui,sans-serif;text-align:left;margin-bottom:60px;box-shadow:0 3px 0 var(--ink);max-width:250px}
 .bubble:after{content:"";position:absolute;left:-14px;bottom:18px;width:20px;height:20px;background:#fff;border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+.modes2{display:flex;gap:16px;justify-content:center;margin:4px 0 8px}
+.mode2{width:min(170px,42vw);aspect-ratio:1;border:4px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:8px;font:700 24px/1 Fredoka,system-ui,sans-serif;color:#fff}
+.mode2:active{transform:translateY(5px);box-shadow:none}
+.mode2 svg{width:62%;height:auto}
+.mode2.paint{background:var(--coral)}
+.mode2.find{background:#2E9E4F}
 .btn.huge{min-height:68px;font-size:26px;padding:0 40px;margin:2px 0 6px}
 .shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:10px 0 6px}
 @media (min-width:560px){.shelf{grid-template-columns:repeat(3,1fr)}}
@@ -430,8 +436,10 @@ button{font:inherit;color:inherit}
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
     <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>Let's color and find my friends!</div></div>
-    <button class="btn coral huge" id="homeGo">Let's color!</button>
-    <button class="btn green huge" id="homeFind" style="margin-top:10px">Find with Mia!</button>
+    <div class="modes2">   <!-- two games, each with a picture a child knows without reading (Manuela 4 Dec) -->
+      <button class="mode2 paint" id="homeGo" aria-label="Let's color!"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(35 32 32)"><rect x="24" y="14" width="16" height="36" rx="3" fill="#FFD23F" stroke="#14263A" stroke-width="3.5"/><path d="M24 14 L32 2 L40 14 Z" fill="#E5322D" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="22" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="24" y="40" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/></g><path d="M6 58c8-6 14 2 22-3s14 1 22-3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Paint</span></button>
+      <button class="mode2 find" id="homeFind" aria-label="Find with Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M19 33l9 9 18-20" fill="none" stroke="#2E9E4F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Find</span></button>
+    </div>
     <h3 class="sec">My books</h3>
     <div class="shelf">
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
