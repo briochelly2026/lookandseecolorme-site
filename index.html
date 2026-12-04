@@ -130,7 +130,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .tips{font-size:15px;color:var(--muted);display:grid;gap:6px;padding-left:20px;margin:0}
 @media (max-width:860px){.book-block{grid-template-columns:1fr;padding:24px}.sticker-cloud img{height:92px}}
 .paint-cta{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border:3px solid var(--ink);border-radius:24px;background:var(--paper)}
-.paint-cta h3{margin:0 0 6px}.paint-cta p{margin:0;color:var(--muted);font-size:16px;max-width:52ch}
+.store-btns{display:flex;flex-wrap:wrap;gap:10px}.btn.store svg{width:20px;height:20px}.btn.store.soon{opacity:.55;pointer-events:none}.paint-cta h3{margin:0 0 6px}.paint-cta p{margin:0;color:var(--muted);font-size:16px;max-width:52ch}
 .more-soon{margin-top:20px;font-size:15px;color:var(--muted);text-align:center}
 
 /* share */
@@ -220,7 +220,7 @@ footer a{color:#fff}
     <ul>
       <li><a href="#videos">Videos</a></li>
       <li><a href="#color">Coloring Pages</a></li>
-      <li><a href="paint/">Paint</a></li>
+      <li><a href="#app">Get the app</a></li>
       <li><a href="#stickers">Free Stickers</a></li>
       <li><a href="#share">Share</a></li>
       <li><a href="#gallery">Gallery</a></li>
@@ -314,12 +314,15 @@ footer a{color:#fff}
         </div>
       </article>
     </div>
-    <div class="paint-cta">
+    <div class="paint-cta" id="app">
       <div>
-        <h3>Paint on your phone or tablet</h3>
-        <p>Crayons, markers and colored pencils that feel real. Paint anywhere, even outside the lines. Free, no ads, no sign-up.</p>
+        <h3>Get the free app: paint with Mia!</h3>
+        <p>Crayons, markers and paint brushes that feel real. Find Mia's sea friends and say their names. Free to download, no ads.</p>
       </div>
-      <a class="btn primary" href="paint/">Start painting</a>
+      <div class="store-btns">
+        <a class="btn primary store" id="app-ios" target="_blank" rel="noopener" data-goatcounter-click="app-download-ios" data-goatcounter-title="Download app: App Store"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg><span>App Store</span></a>
+        <a class="btn primary store" id="app-android" target="_blank" rel="noopener" data-goatcounter-click="app-download-android" data-goatcounter-title="Download app: Google Play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .4.4.6.7.4L15 12 4.7 2.4c-.3-.2-.7 0-.7.4zM16.4 13.3l-2.3-2.1-8.6 8 10.9-5.9zm0-2.6L5.5 4.8l8.6 8 2.3-2.1zm1.3.7-1.2.7L14.1 12l2.4 2.2 1.2.7 2.1-1.2c.6-.3.6-1.2 0-1.5l-2.1-1.2z"/></svg><span>Google Play</span></a>
+      </div>
     </div>
     <p class="more-soon">Want more? Our book <b>Ocean Animals</b> has 45 seek-and-find scenes to color. <a href="https://www.amazon.com/dp/B0HTQHGMFV" target="_blank" rel="noopener" data-goatcounter-click="click-amazon-ocean" data-goatcounter-title="More pages: buy on Amazon (free pages section)">Get it on Amazon</a></p>
   </div>
@@ -507,6 +510,17 @@ footer a{color:#fff}
   if(b){ var s = document.createElement('span'); s.className = 'status out'; s.textContent = 'Coming soon to Amazon'; b.replaceWith(s); }
   document.querySelectorAll('.more-soon a[href*="amazon.com"]').forEach(function(a){ a.replaceWith(document.createTextNode('Coming soon to Amazon!')); });
   document.querySelectorAll('a[href*="amazon.com"]').forEach(function(a){ a.style.display = 'none'; });
+})();
+</script>
+<script>
+/* APP LINKS: paste each store link when the app is approved. Empty = button shows "coming soon". */
+(function(){
+  var APP_IOS = '';      /* e.g. https://apps.apple.com/app/id0000000000 */
+  var APP_ANDROID = '';  /* https://play.google.com/store/apps/details?id=com.lookandseecolorme.paint */
+  [['app-ios',APP_IOS,'App Store'],['app-android',APP_ANDROID,'Google Play']].forEach(function(x){
+    var a = document.getElementById(x[0]); if(!a) return;
+    if(x[1]){ a.href = x[1]; } else { a.classList.add('soon'); a.removeAttribute('href'); a.querySelector('span').textContent = x[2]+': coming soon'; }
+  });
 })();
 </script>
 </body>
