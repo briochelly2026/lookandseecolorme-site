@@ -1161,7 +1161,7 @@ board.addEventListener('pointermove', e => {
 function lift(e) {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
-  if (pan && pan.id === e.pointerId) pan = null;
+  if (pan && pan.id === e.pointerId) { const moved = Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > 8; pan = null; if (moving && moved) setMoving(false); }   // one drag moves the picture, then the finger paints again (Manuela 4 Dec)
   if (tap && tap.id === e.pointerId) { const t = tap; tap = null; if (e.type !== 'pointercancel' && !gesture) tapFind(e); }
   if (stroke && stroke.id === e.pointerId) endStroke(e.type !== 'pointercancel');
   if (gesture && pointers.size < 2) { gesture = null; if (view.z < 1.2) { view = { z: 1, tx: 0, ty: 0 }; applyView(); } }   // barely zoomed: back to the whole picture, centered
