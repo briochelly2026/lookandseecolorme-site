@@ -820,40 +820,52 @@ function buses() {
   return ac;
 }
 function duck(on) {
+  if (musicEl) { try { musicEl.volume = on ? 0.15 : 1; } catch (_) {} }   // computers lower the song while Mia talks
   if (!musicGain) return;
   musicGain.gain.setTargetAtTime(on ? MUSIC_DUCK : MUSIC_VOL, audioCtx.currentTime, on ? 0.05 : 0.4);
 }
+let voiceEl = null;
 function stopVoice() {
   voiceTok++;
   if (voiceNode) { try { voiceNode.onended = null; voiceNode.stop(); } catch (_) {} voiceNode = null; }
+  if (voiceEl) { try { voiceEl.onended = voiceEl.onerror = null; voiceEl.pause(); } catch (_) {} voiceEl = null; }
 }
+// Mia speaks through a plain <audio> element: on the iPad (build 6) Web Audio could stay silent while videos still
+// had sound, so her voice must not depend on it. Web Audio stays as the backup and for the music and crayon sounds.
 function play(src, then, alt) {
   stopVoice();
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
-  const tok = voiceTok, ac = buses();
-  if (!ac) return;
-  duck(true);
+  const tok = voiceTok; fx(); duck(true);
+  const done = () => { if (tok !== voiceTok) return; voiceEl = null; duck(false); if (then) then(); };
+  const failed = () => { if (tok !== voiceTok) return; voiceEl = null; if (alt) { play(alt, then); return; } duck(false); if (then) then(); };
+  let a;
+  try { a = new Audio(src); } catch (_) { playBuf(src, tok, done, failed); return; }
+  voiceEl = a; a.preload = 'auto';
+  a.onended = done; a.onerror = failed;
+  const p = a.play();
+  if (p && p.catch) p.catch(() => { if (tok !== voiceTok || voiceEl !== a) return; a.onended = a.onerror = null; voiceEl = null; playBuf(src, tok, done, failed); });
+}
+function playBuf(src, tok, done, failed) {   // backup: Web Audio
+  const ac = buses(); if (!ac) { failed(); return; }
   loadBuf(src).then(buf => {
-    if (tok !== voiceTok) return;                 // another word was tapped meanwhile: never play a stale one
+    if (tok !== voiceTok) return;
     const n = voiceNode = ac.createBufferSource(); n.buffer = buf; n.connect(voiceGain);
-    n.onended = () => { if (tok !== voiceTok) return; voiceNode = null; duck(false); if (then) then(); };
+    n.onended = () => { if (tok !== voiceTok) return; voiceNode = null; done(); };
     n.start();
-  }).catch(() => { if (tok !== voiceTok) return; if (alt) { play(alt, then); return; } duck(false); if (then) then(); });
+  }).catch(failed);
 }
 /* ---------- Sounds: Mia's song softly in the background (button to turn it off) + crayon sounds ---------- */
-const MUSIC_SRC = 'voice/music-loop.mp3';
-let musicNode = null, musicWant = false;
+const MUSIC_SRC = 'voice/music-soft.mp3';   // already quiet in the file: an iPad ignores the volume of an <audio> element
+let musicEl = null, musicWant = false;
+// The song plays through a plain <audio> element (same reason as Mia's voice: Web Audio could stay silent on the iPad)
 const music = {
-  get paused() { return !musicNode; },
+  get paused() { return !musicEl || musicEl.paused; },
   play() {
-    musicWant = true; const ac = buses(); if (!ac) return Promise.resolve();
-    return loadBuf(MUSIC_SRC).then(buf => {
-      if (!musicWant || musicNode) return;
-      fx();
-      const n = musicNode = ac.createBufferSource(); n.buffer = buf; n.loop = true; n.connect(musicGain); n.start();
-    });
+    musicWant = true;
+    if (!musicEl) { musicEl = new Audio(MUSIC_SRC); musicEl.loop = true; musicEl.preload = 'auto'; }
+    const p = musicEl.play(); return (p && p.catch) ? p : Promise.resolve();
   },
-  pause() { musicWant = false; if (musicNode) { try { musicNode.stop(); } catch (_) {} musicNode = null; } }
+  pause() { musicWant = false; if (musicEl) { try { musicEl.pause(); } catch (_) {} } }
 };
 let musicOn = (() => { try { return localStorage.getItem('colorme-music') !== 'off'; } catch (_) { return true; } })();
 function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $('#sheetWelcome').classList.contains('on') || $('#sheetWin').classList.contains('on'); }
