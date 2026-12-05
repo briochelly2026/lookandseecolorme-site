@@ -999,7 +999,7 @@ function zoomStep(dir) {   // keep the middle of what the child sees in the midd
   const px = (cx - view.tx) / cur, py = (cy - view.ty) / cur;
   view.z = z; view.tx = cx - px * z; view.ty = cy - py * z;
   stage.style.transition = 'transform .25s ease-out'; applyView(); setTimeout(() => stage.style.transition = '', 280);
-  setMoving(z > 1.01 && !finding());
+  setMoving(false);   // the finger always paints right away; the arrows button moves the picture (Manuela 4 Dec)
 }
 window.addEventListener('resize', layout);
 // iPad: after turning the tablet the window size can arrive before the screen settles; re-center when the board itself changes size
