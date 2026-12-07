@@ -128,6 +128,10 @@ button{font:inherit;color:inherit}
 /* Zoom with a magnifying glass (Manuela 4 Dec: little kids can't pinch). + closer, - farther; while closer, one finger MOVES the picture
    (the arrows button glows) until the child picks a tool or a color, or taps the arrows again to paint */
 .zoombox{position:absolute;right:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:10px}
+.shadebox{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:8px;padding:6px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:0 3px 0 var(--ink)}
+.shade{width:40px;height:40px;border-radius:50%;border:3px solid var(--ink);cursor:pointer;padding:0}
+.shade[aria-pressed="true"]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+.app.finding .shadebox,.shadebox[hidden]{display:none}
 .zoombox .ibtn{width:58px;height:58px;border-radius:50%}
 .zoombox .ibtn svg{width:32px;height:32px}
 .zoombox .zin{background:var(--sun)}
@@ -424,6 +428,11 @@ button{font:inherit;color:inherit}
     <div class="tray" id="tray" hidden>
       <div class="tray-head"><b id="trayTitle">Can You Find Me?</b><button class="x" id="trayClose" aria-label="Close">&times;</button></div>
       <div class="figs" id="figs"></div>
+    </div>
+    <div class="shadebox" id="shadeBox" aria-label="Light or dark">   <!-- 3 tones of the crayon: light, normal, dark, to make shadows (Manuela 7 Dec) -->
+      <button class="shade" data-tone="0" aria-label="Light"></button>
+      <button class="shade" data-tone="1" aria-label="Normal" aria-pressed="true"></button>
+      <button class="shade" data-tone="2" aria-label="Dark"></button>
     </div>
     <div class="zoombox" id="zoomBox">
       <button class="ibtn zundo" id="zoomUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -804,7 +813,15 @@ const mask = document.createElement('canvas');
 const mctx = mask.getContext('2d');
 
 let W = 1200, H = 1740;
-let tool = 'crayon', color = COLORS[3][1], sizeIdx = 1;
+let tool = 'crayon', color = COLORS[3][1], sizeIdx = 1, tone = 1;
+// light / normal / dark version of the crayon, for shadows and highlights
+function toneOf(c, t) {
+  const n = parseInt(c.slice(1), 16); let r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  if (t === 0) { r += (255 - r) * .5; g += (255 - g) * .5; b += (255 - b) * .5; }
+  else if (t === 2) { const k = (r + g + b) / 3 > 235 ? .78 : .62; r *= k; g *= k; b *= k; }
+  return '#' + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+}
+function ink() { return toneOf(color, tone); }
 let current = PICTURES[0];
 let undoStack = [];
 const UNDO_MAX = 10;
@@ -867,7 +884,14 @@ toolBtns.forEach(b => b.addEventListener('click', () => {
 }));
 
 const sizesEl = $('#sizes');
+function buildShades() {
+  document.querySelectorAll('#shadeBox .shade').forEach(b => { const t = +b.dataset.tone; b.style.background = toneOf(color, t); b.setAttribute('aria-pressed', t === tone); });
+  $('#shadeBox').hidden = tool === 'eraser';
+}
+document.querySelectorAll('#shadeBox .shade').forEach(b => b.addEventListener('click', () => { tone = +b.dataset.tone; buildShades(); buildSizes(); }));
+$('#shadeBox').addEventListener('pointerdown', e => e.stopPropagation());
 function buildSizes() {
+  buildShades();
   sizesEl.innerHTML = '';
   sizesEl.style.visibility = tool === 'fill' ? 'hidden' : '';   // one tap fills the whole space: no sizes
   DOT.forEach((d, i) => {
@@ -877,7 +901,7 @@ function buildSizes() {
     const dot = document.createElement('i');
     const s = tool === 'paint' ? Math.min(30, d * 1.15) : d;
     dot.style.width = dot.style.height = s + 'px';
-    dot.style.background = tool === 'eraser' ? '#fff' : color;
+    dot.style.background = tool === 'eraser' ? '#fff' : ink();
     dot.style.boxShadow = '0 0 0 2px #14263A';
     b.appendChild(dot);
     b.addEventListener('click', () => { sizeIdx = i; buildSizes(); remember(); });
@@ -1055,7 +1079,7 @@ COLORS.forEach(([name, c]) => {
   b.setAttribute('aria-pressed', c === color);
   b.innerHTML = crayonSwatch(c, name);
   b.addEventListener('click', () => {
-    color = c; showColorName(name); setMoving(false);
+    color = c; tone = 1; showColorName(name); setMoving(false);
     colorsEl.querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (tool === 'eraser') { tool = 'crayon'; toolBtns.forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === 'crayon')); }
     drawToolIcons(); buildSizes(); remember();
@@ -1168,7 +1192,7 @@ function beginStroke(e) {
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
   if (tool === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.strokeStyle = '#000'; }
-  else ctx.strokeStyle = color;
+  else ctx.strokeStyle = ink();
   // each stroke shifts the paper grain a little, so going over an area fills it in, like pressing a real crayon
   const off = new DOMMatrix().translate(Math.random() * 512, Math.random() * 512);
   ['crayon'].forEach(k => { try { pattern(k).setTransform(off); } catch (_) {} });
@@ -1330,10 +1354,33 @@ function fillAt(pt) {
   }
   if (!count) return;
   pushUndo();
-  const col = parseInt(color.slice(1), 16), cr = col >> 16 & 255, cg = col >> 8 & 255, cb = col & 255;
-  const put = k => { const q = k * 4; px[q] = cr; px[q + 1] = cg; px[q + 2] = cb; px[q + 3] = 255; };
-  // color the space, then grow it 2 px under the lines so no white halo is left next to them
-  for (let k = 0; k < seen.length; k++) if (seen[k] === 2) put(k);
+  const col = parseInt(ink().slice(1), 16), cr = col >> 16 & 255, cg = col >> 8 & 255, cb = col & 255;
+  const put = k => { const q = k * 4; px[q] = cr * .9; px[q + 1] = cg * .9; px[q + 2] = cb * .9; px[q + 3] = 255; };
+  // color the space with soft light and shadow, like a painted picture (Manuela 7 Dec):
+  // a little lighter toward the top-left, a soft shadow along the edges, and a fine crayon grain
+  let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+  for (let k = 0; k < seen.length; k++) if (seen[k] === 2) { const x = k % W, y = (k / W) | 0; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
+  const S = 4, gw = Math.ceil(W / S), gh = Math.ceil(H / S); let gm = new Float32Array(gw * gh);
+  for (let k = 0; k < seen.length; k++) if (seen[k] === 2) gm[((k / W | 0) / S | 0) * gw + ((k % W) / S | 0)] += 1 / (S * S);
+  const R = Math.max(2, Math.min(7, Math.round(Math.min(bx1 - bx0, by1 - by0) / S / 8)));
+  for (let pass = 0; pass < 2; pass++) {             // box blur of the space: near 1 deep inside, lower at the edges
+    const t = new Float32Array(gm.length);
+    for (let y = 0; y < gh; y++) { let a = 0; for (let x = -R; x < gw + R; x++) { if (x + R < gw) a += gm[y * gw + x + R]; if (x - R - 1 >= 0) a -= gm[y * gw + x - R - 1]; if (x >= 0 && x < gw) t[y * gw + x] = a / (2 * R + 1); } }
+    const u = new Float32Array(gm.length);
+    for (let x = 0; x < gw; x++) { let a = 0; for (let y = -R; y < gh + R; y++) { if (y + R < gh) a += t[(y + R) * gw + x]; if (y - R - 1 >= 0) a -= t[(y - R - 1) * gw + x]; if (y >= 0 && y < gh) u[y * gw + x] = a / (2 * R + 1); } }
+    gm = u;
+  }
+  const gr = grains.crayon.getContext('2d').getImageData(0, 0, 512, 512).data;
+  const bw = Math.max(1, bx1 - bx0), bh = Math.max(1, by1 - by0);
+  for (let k = 0; k < seen.length; k++) if (seen[k] === 2) {
+    const x = k % W, y = (k / W) | 0, q = k * 4;
+    const inner = Math.min(1, gm[(y / S | 0) * gw + (x / S | 0)] * 1.6);     // 0 at the edge, 1 inside
+    const g = ((x - bx0) / bw + (y - by0) / bh) / 2;                          // 0 top-left, 1 bottom-right
+    const light = Math.max(0, .5 - g) * .4, dark = (1 - inner) * .38 + Math.max(0, g - .55) * .22;
+    const grain = (gr[((y & 511) * 512 + (x & 511)) * 4 + 3] / 255 - .5) * .07;
+    const m = 1 - dark + grain;
+    px[q] = Math.min(255, (cr + (255 - cr) * light) * m); px[q + 1] = Math.min(255, (cg + (255 - cg) * light) * m); px[q + 2] = Math.min(255, (cb + (255 - cb) * light) * m); px[q + 3] = 255;
+  }
   if (!blank) for (let pass = 0; pass < 2; pass++) {
     const edge = [];
     for (let k = 0; k < seen.length; k++) if (seen[k] === 2) {
