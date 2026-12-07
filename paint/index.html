@@ -1685,8 +1685,8 @@ function closeWelcome() {
 $('#welcomeGo').addEventListener('click', closeWelcome);
 $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWelcome') closeWelcome(); });
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
-$('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('hi-watch', null, 'wow-super'); });
-$('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('hi-learn', null, 'wow-super'); });
+$('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('go-watch', null, 'wow-super'); });
+$('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('go-learn', null, 'wow-super'); });
 document.querySelectorAll('.hbook[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
 $('#bookBack').addEventListener('click', () => showHome());
 // the paper book on Amazon: grown-ups only, the whole app invites to it (Manuela 6 Dec)
@@ -1699,8 +1699,8 @@ document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click',
 $('#sheetBuy .sheet-x').addEventListener('click', () => { if (buyBack) { buyBack = false; setTimeout(() => openSheet('#sheetPics'), 0); } });
 $('#buyAmazon').addEventListener('click', () => { window.open(AMAZON_URL, '_blank'); });
 function hideHome() { home.classList.remove('on'); bookHome.classList.remove('on'); }
-$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('hi-find', null, 'find-friends'); });   // Hi! I'm Mia! Let's find my friends!   // Wow! Super! Let's find my friends! (voices we already have)
-$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('hi'); });   // Hi! I'm Mia! Let's color and find my friends!   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
+$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('go-find', null, 'find-friends'); });   // Are you ready? Let's find my friends together!   // Wow! Super! Let's find my friends! (voices we already have)
+$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('go-paint', null, 'lets-paint'); });   // Yay, friend! I'm so excited to color with you today!   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
 $('#homeOcean').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
 $('#homeParents').addEventListener('click', async () => { if (await parentalGate()) { gateCancel = null; $('#parentsMsg').textContent = ''; openSheet('#sheetParents'); } });
 $('#parentsRestore').addEventListener('click', async () => {
