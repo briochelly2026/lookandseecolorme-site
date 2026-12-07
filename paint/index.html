@@ -1043,7 +1043,7 @@ function toCanvas(e) {
 const ering = $('#ering'); document.body.appendChild(ering);   // outside the zoomable board
 function showRing(e) {
   if (tool !== 'eraser' || finding()) { ering.hidden = true; return; }
-  const r = paint.getBoundingClientRect(), d = SIZES.eraser[sizeIdx] * r.width / W;
+  const r = paint.getBoundingClientRect(), d = Math.max(2.5, SIZES.eraser[sizeIdx] / Math.max(1, view.z)) * r.width / W;
   ering.style.width = ering.style.height = d + 'px';
   ering.style.left = e.clientX + 'px'; ering.style.top = e.clientY + 'px';
   ering.hidden = false;
@@ -1052,7 +1052,8 @@ board.addEventListener('pointerdown', showRing);
 board.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || pointers.size === 1) showRing(e); else ering.hidden = true; });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => board.addEventListener(t, e => { if (e.pointerType !== 'mouse' || t === 'pointerleave') ering.hidden = true; }));
 function widthFor(e) {
-  const base = SIZES[tool][sizeIdx];
+  // closer in = a finer tip: the brush keeps its size on the screen, so tiny parts can be painted (Manuela 6 Dec)
+  const base = Math.max(2.5, SIZES[tool][sizeIdx] / Math.max(1, view.z));
   if (e.pointerType === 'pen' && e.pressure > 0) return base * (0.45 + e.pressure * 1.1);
   return base;
 }
@@ -2192,7 +2193,7 @@ async function openPicture(p) {
     lines.style.display = '';
     lines.src = p.src;
     await lines.decode().catch(() => new Promise(r => lines.onload = r));
-    W = lines.naturalWidth; H = lines.naturalHeight;
+    W = 1200; H = Math.round(1200 * lines.naturalHeight / lines.naturalWidth);   // drawings may come in sharper (2400 px) for zooming; painting stays on a 1200 px canvas
   } else { lines.style.display = 'none'; lines.removeAttribute('src'); W = 1200; H = 1700; }
   [paint, live, mask].forEach(c => { c.width = W; c.height = H; });
   undoStack = []; $('#btnUndo').disabled = true;
