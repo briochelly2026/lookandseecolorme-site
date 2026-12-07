@@ -185,8 +185,9 @@ button{font:inherit;color:inherit}
 .app.finding .fig.ask{border-color:#FEC621;background:#FFF6CF;box-shadow:0 0 0 4px #FEC621;animation:askpulse 1s ease-in-out infinite}   /* outline looked cut on the iPad (Manuela 6 Dec) */
 @keyframes askpulse{50%{transform:scale(1.08)}}
 #guideNext.go{animation:askpulse 1s ease-in-out infinite;box-shadow:0 0 0 5px #FEC621}
-.mark{position:absolute;border:5px solid #2E9E4F;border-radius:50%;animation:markin .5s cubic-bezier(.2,1.6,.4,1)}
-.mark::before{content:'';position:absolute;inset:-8px;border:3px solid #fff;border-radius:50%}   /* white ring as a border: box-shadow drew a white square on the iPad (Manuela 6 Dec) */
+.mark{position:absolute;animation:markfade .4s ease-out}
+.mark svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible}   /* drawn ring, no rounded/animated layer: the iPad painted white squares around them (Manuela 6 Dec) */
+@keyframes markfade{from{opacity:0}to{opacity:1}}
 .mark i{position:absolute;top:-14px;right:-14px;width:34px;height:34px;border-radius:50%;background:#2E9E4F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/22px no-repeat;border:3px solid var(--ink)}
 .mark span{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:4px 10px;font:700 16px/1 Fredoka,system-ui,sans-serif;white-space:nowrap;color:var(--ink)}
 .miss{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);background:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 12px;font:700 17px/1 Fredoka,system-ui,sans-serif;animation:missout 1.1s ease-out forwards;white-space:nowrap}
@@ -1663,7 +1664,7 @@ function addMark(f, box) {
   const m = document.createElement('div'); m.className = 'mark';
   m.style.left = (x - pad) * 100 + '%'; m.style.top = (y - pad) * 100 + '%';
   m.style.width = (w + pad * 2) * 100 + '%'; m.style.height = (h + pad * 2) * 100 + '%';
-  m.innerHTML = `<i></i><span>${f.name}</span>`;
+  m.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#fff" stroke-width="9" vector-effect="non-scaling-stroke"/><ellipse cx="50" cy="50" rx="48" ry="48" fill="none" stroke="#2E9E4F" stroke-width="5" vector-effect="non-scaling-stroke"/></svg><i></i><span>${f.name}</span>`;
   marks.appendChild(m);
 }
 function missAt(e, text) {
@@ -1677,10 +1678,15 @@ function tapFind(e) {
   if (findBusy) return;
   const p = toCanvas(e), fx = p.x / W, fy = p.y / H, figs = current.figs || [];
   const slack = 0.045;   // little fingers: a bit of room around each friend
-  let hit = -1, area = Infinity;
+  // the friend Mia asks for wins, then friends not found yet, then the smallest box: a gem inside a chest, a telescope next to a submarine (Manuela 6 Dec)
+  let hit = -1, best = Infinity;
+  const done = foundList();
   figs.forEach((f, i) => {
     f.boxes.forEach(([x, y, w, h]) => {
-      if (fx >= x - slack && fx <= x + w + slack && fy >= y - slack && fy <= y + h + slack && w * h < area) { hit = i; area = w * h; }
+      if (!(fx >= x - slack && fx <= x + w + slack && fy >= y - slack && fy <= y + h + slack)) return;
+      const inside = fx >= x && fx <= x + w && fy >= y && fy <= y + h;
+      const score = (i === asking ? 0 : done.includes(i) ? 20 : 10) + (inside ? 0 : 5) + w * h;
+      if (score < best) { hit = i; best = score; }
     });
   });
   if (hit < 0) { missAt(e, 'Try again!'); mia('try-again'); return; }
