@@ -848,7 +848,7 @@ function play(src, then, alt) {
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (_) {}
   const tok = voiceTok; fx(); duck(true);
   let over = false;
-  const done = () => { if (over || tok !== voiceTok) return; over = true; clearTimeout(guard); voiceEl = null; duck(false); if (then) then(); };
+  const done = () => { if (over || tok !== voiceTok) return; over = true; clearTimeout(guard); voiceEl = null; duck(false); syncMusic(); if (then) then(); };   // the iPad stops the song while another sound plays: bring it back (Manuela 6 Dec: no music)
   const guard = setTimeout(done, 9000);   // the iPad sometimes never says the voice ended
   const failed = () => { if (over || tok !== voiceTok) return; over = true; clearTimeout(guard); voiceEl = null; if (alt) { play(alt, then); return; } duck(false); if (then) then(); };
   let a;
@@ -875,7 +875,10 @@ const music = {
   get paused() { return !musicEl || musicEl.paused; },
   play() {
     musicWant = true;
-    if (!musicEl) { musicEl = new Audio(MUSIC_SRC); musicEl.loop = true; musicEl.preload = 'auto'; }
+    if (!musicEl) {
+      musicEl = new Audio(MUSIC_SRC); musicEl.loop = true; musicEl.preload = 'auto';
+      musicEl.addEventListener('pause', () => { if (musicWant) setTimeout(() => { if (musicWant && musicEl.paused && !voiceEl && !videoPlaying() && !document.hidden) musicEl.play().catch(() => {}); }, 1200); });   // paused by the iPad, not by us
+    }
     const p = musicEl.play(); return (p && p.catch) ? p : Promise.resolve();
   },
   pause() { musicWant = false; if (musicEl) { try { musicEl.pause(); } catch (_) {} } }
@@ -885,7 +888,7 @@ function videoPlaying() { return $('#sheetVideo').classList.contains('on') || $(
 function syncMusic() {
   document.querySelectorAll('[data-music]').forEach(b => b.setAttribute('aria-pressed', musicOn));
   const want = musicOn && !videoPlaying() && !document.hidden;
-  if (want && !musicWant) music.play().catch(() => { musicWant = false; });   // failed: try again on the next tap
+  if (want && (!musicWant || music.paused)) music.play().catch(() => { musicWant = false; });   // failed, or the iPad paused it when Mia spoke: start it again
   else if (!want && musicWant) music.pause();
 }
 document.querySelectorAll('[data-music]').forEach(b => b.addEventListener('click', e => {
