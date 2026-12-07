@@ -1689,6 +1689,8 @@ $('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia(
 $('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('go-learn', null, 'wow-super'); });
 document.querySelectorAll('.hbook[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
 $('#bookBack').addEventListener('click', () => showHome());
+// tapping Mia (or her bubble) says her line again (Manuela 6 Dec)
+document.querySelectorAll('#home .hello, #bookHome .hello').forEach(h => { h.style.cursor = 'pointer'; h.addEventListener('click', () => h.closest('#bookHome') ? mia('book-menu', null, 'hi-home') : mia('hi-home', null, 'hi')); });
 // the paper book on Amazon: grown-ups only, the whole app invites to it (Manuela 6 Dec)
 const AMAZON_URL = 'https://www.amazon.com/dp/B0HTQHGMFV';
 let buyBack = false;
