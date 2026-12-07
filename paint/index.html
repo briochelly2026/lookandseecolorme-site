@@ -104,6 +104,9 @@ button{font:inherit;color:inherit}
 .zoombox .ibtn{width:58px;height:58px;border-radius:50%}
 .zoombox .ibtn svg{width:32px;height:32px}
 .zoombox .zin{background:var(--sun)}
+.zoombox .zundo{background:#fff}
+.zoombox .zundo:disabled{opacity:.4}
+.app.finding .zoombox .zundo{display:none}   /* undo next to the zoom: a wrong stroke is one tap away (Manuela 6 Dec) */
 .zoombox .zout{display:none}
 .zoombox .zout.on{display:grid}
 .zoombox .hand{display:none;background:#fff}
@@ -396,6 +399,7 @@ button{font:inherit;color:inherit}
       <div class="figs" id="figs"></div>
     </div>
     <div class="zoombox" id="zoomBox">
+      <button class="ibtn zundo" id="zoomUndo" aria-label="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button class="ibtn zin" id="zoomIn" aria-label="Closer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M7 10.5h7M10.5 7v7M20.5 20.5l-4.6-4.6"/></svg></button>
       <button class="ibtn zout" id="btnFit" aria-label="Farther"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M7 10.5h7M20.5 20.5l-4.6-4.6"/></svg></button>
       <button class="ibtn hand" id="zoomHand" aria-label="Move the picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg></button>
@@ -448,7 +452,9 @@ button{font:inherit;color:inherit}
     <h3 class="sec">My books</h3>
     <div class="shelf">
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
-      <div class="book soon" aria-label="More books coming soon"><div class="soon-cover">?</div><span class="bt">More books</span><span class="badge gray">Coming soon</span></div>
+      <div class="book soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
+      <div class="book soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
+      <div class="book soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
     </div>
     <h3 class="sec">My art</h3>
     <div class="shelf" id="homeArtShelf"></div>
@@ -1433,6 +1439,8 @@ function undo(silent) {
   if (!silent) autosave();
 }
 $('#btnUndo').addEventListener('click', () => undo());
+$('#zoomUndo').addEventListener('click', () => undo());
+new MutationObserver(() => { $('#zoomUndo').disabled = $('#btnUndo').disabled; }).observe($('#btnUndo'), { attributes: true, attributeFilter: ['disabled'] });
 
 /* ---------- Sheets ---------- */
 function openSheet(id) { $(id).classList.add('on'); }
@@ -1698,7 +1706,11 @@ function foundIt(i) {
   // painted or colored picture, the same game: Mia asks for each friend and says its name (Manuela 6 Dec)
   gameFound(i, list.length >= current.figs.length); renderFind(); hooray(i);
 }
+// pictures whose colored version lines up with the line drawing: the child finds friends in their own painting.
+// The others (the book's colored pages were drawn a little differently) play Find on the colored page (Manuela 6 Dec).
+const FIND_ON_ART = new Set(['xmas01','xmas02','xmas03','xmas04','xmas05','ocean29','ocean31','ocean32','ocean33','ocean34','ocean36','ocean37','ocean38','ocean39','ocean40','ocean41','ocean42','ocean44','ocean45']);
 function enterFind(e) {
+  if (!game && current.color && !FIND_ON_ART.has(current.id)) { closeSheets(); openGame(current); return; }
   const fromCheer = $('#sheetCheer').classList.contains('on');   // Mia just said "let's find my friends"
   closeSheets();
   if (foundList().length >= (current.figs || []).length) setFound([]);   // play again
