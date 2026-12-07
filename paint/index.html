@@ -480,8 +480,8 @@ button{font:inherit;color:inherit}
   <div class="sheet">
     <h2 id="modeTitle">How do you want to paint?</h2>
     <div class="modes">
-      <button class="mode step" id="modeStep"><span class="em">&#11088;</span>Step by step<small>One part at a time</small></button>
       <button class="mode" id="modeFree"><span class="em">&#127912;</span>Free painting<small>Paint anywhere you like</small></button>
+      <button class="mode step" id="modeStep"><span class="em">&#11088;</span>Step by step<small>One part at a time</small></button>
     </div>
   </div>
 </div>
@@ -1571,7 +1571,7 @@ $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWe
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 function hideHome() { home.classList.remove('on'); }
 $('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('find-friends')); });   // Wow! Super! Let's find my friends! (voices we already have)
-$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('birthday-paint')); });   // Wow! Super! Let's paint something special today!   // always let the child choose the picture
+$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('lets-paint')); });   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
 $('#homeOcean').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
 $('#homeParents').addEventListener('click', async () => { if (await parentalGate()) { gateCancel = null; $('#parentsMsg').textContent = ''; openSheet('#sheetParents'); } });
 $('#parentsRestore').addEventListener('click', async () => {
