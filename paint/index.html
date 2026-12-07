@@ -77,12 +77,35 @@ button{font:inherit;color:inherit}
 .mode2{width:min(170px,42vw);aspect-ratio:1;border:4px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:8px;font:700 24px/1 Fredoka,system-ui,sans-serif;color:#fff}
 .mode2:active{transform:translateY(5px);box-shadow:none}
 .mode2 svg{width:62%;height:auto}
-.mode2.paint{background:var(--coral)}
-.mode2.find{background:#2E9E4F}
-.mode2.learn{background:#1FA6B1}
-.mode2.watch{background:#7E57C2}
+.mode2.paint{background:#FEC621;color:var(--ink)}   /* brand manual: yellow = color/paint, teal = find, berry = teach, coral = news/videos */
+.mode2.find{background:#1FA6B1}
+.mode2.learn{background:#CE2967}
+.mode2.watch{background:#FF6245}
+.mode2{overflow:hidden;padding:6px 6px 10px}
+.mode2 img{height:74%;width:auto;max-width:96%;object-fit:contain;filter:drop-shadow(0 2px 0 rgba(20,38,58,.25))}
 .modes2{flex-wrap:wrap;max-width:400px;margin-left:auto;margin-right:auto}
 .hidden-keep{display:none}
+.homebooks{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:420px;margin:4px auto 12px}
+@media (min-width:560px){.homebooks{grid-template-columns:repeat(3,1fr);max-width:600px}}
+.hbook{display:flex;flex-direction:column;align-items:center;gap:6px;border:4px solid var(--ink);border-radius:22px;background:#fff;padding:10px 8px 12px;box-shadow:0 5px 0 var(--ink);cursor:pointer;font:inherit;color:var(--ink)}
+.hbook:active{transform:translateY(5px);box-shadow:none}
+.hbook img{width:100%;aspect-ratio:8.5/11;object-fit:cover;border-radius:12px;border:2px solid var(--ink)}
+.hbook .bt{font:700 18px/1.1 Fredoka,system-ui,sans-serif}
+.hbook.soon{cursor:default;opacity:.8;box-shadow:0 3px 0 var(--ink);border-width:3px}
+.watchbig{display:flex;align-items:center;justify-content:center;gap:12px;width:min(420px,100%);margin:0 auto 12px;min-height:76px;border:4px solid var(--ink);border-radius:24px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--ink);font:700 26px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
+.watchbig svg{width:56px;height:auto}
+.watchbig:active{transform:translateY(5px);box-shadow:none}
+.buybook{display:flex;align-items:center;gap:12px;width:min(420px,100%);margin:6px auto 12px;padding:8px 12px;border:3px solid var(--ink);border-radius:20px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;text-align:left;font:600 14px/1.2 Fredoka,system-ui,sans-serif}
+.buybook img{width:54px;border-radius:6px;border:2px solid var(--ink)}
+.buybook span{flex:1;display:grid;gap:2px}.buybook b{font-size:19px}
+.buybook i{font-style:normal;background:var(--coral);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 14px;font:700 17px/1 Fredoka,system-ui,sans-serif;white-space:nowrap}
+.bookhead{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 14px}
+.bookhead img{width:80px;border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink)}
+.bookhead h2{font:700 30px/1.1 Fredoka,system-ui,sans-serif;margin:0}
+#bookHome .modes2{max-width:none}
+#bookHome .mode2{width:min(230px,29vw)}
+@media (max-width:560px){#bookHome .modes2{flex-wrap:wrap;max-width:400px}#bookHome .mode2{width:min(170px,42vw)}}
+
 .btn.huge{min-height:68px;font-size:26px;padding:0 40px;margin:2px 0 6px}
 .shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:10px 0 6px}
 @media (min-width:560px){.shelf{grid-template-columns:repeat(3,1fr)}}
@@ -449,16 +472,34 @@ button{font:inherit;color:inherit}
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
     <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>What shall we play today?</div></div>
-    <div class="modes2">   <!-- four big buttons a child knows without reading: Paint, Find, Learn, Watch (Manuela 6 Dec) -->
-      <button class="mode2 paint" id="homeGo" aria-label="Let's paint!"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(35 32 32)"><rect x="24" y="14" width="16" height="36" rx="3" fill="#FFD23F" stroke="#14263A" stroke-width="3.5"/><path d="M24 14 L32 2 L40 14 Z" fill="#E5322D" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="22" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="24" y="40" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/></g><path d="M6 58c8-6 14 2 22-3s14 1 22-3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Paint</span></button>
-      <button class="mode2 find" id="homeFind" aria-label="Let's find!"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M19 33l9 9 18-20" fill="none" stroke="#2E9E4F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Find</span></button>
-      <button class="mode2 learn" id="homeLearn" aria-label="Let's learn!"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 18c-7-5-16-6-24-4v34c8-2 17-1 24 4 7-5 16-6 24-4V14c-8-2-17-1-24 4z" fill="#fff" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18v34" stroke="#14263A" stroke-width="3.5"/><path d="M14 24c4-1 9-1 13 1M14 31c4-1 9-1 13 1M37 25c4-2 9-2 13-1M37 32c4-2 9-2 13-1" stroke="#1FA6B1" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span>Learn</span></button>
-      <button class="mode2 watch" id="homeWatch" aria-label="Let's watch Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M27 23v18l15-9z" fill="#E5322D" stroke="#14263A" stroke-width="3" stroke-linejoin="round"/></svg><span>Watch</span></button>
+    <div class="homebooks" id="homeBooks">   <!-- the child opens a BOOK first; inside it Paint, Find, Learn (Manuela 6 Dec) -->
+      <button class="hbook" data-book="christmas" id="hbXmas" aria-label="Christmas with Mia"><img src="books/christmas/cover_color.jpg" alt=""><span class="bt">Christmas</span><span class="badge ok">Free</span></button>
+      <button class="hbook" data-book="ocean" aria-label="Ocean Animals"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge2"></span></button>
+      <div class="hbook soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
+      <div class="hbook soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
+      <div class="hbook soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
     </div>
+    <button class="watchbig" id="homeWatch" aria-label="Let's watch Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M27 23v18l15-9z" fill="#FF6245" stroke="#14263A" stroke-width="3" stroke-linejoin="round"/></svg><span>Watch Mia</span></button>
+    <button class="buybook" data-buy aria-label="Get our book at home"><img src="books/ocean/cover.jpg" alt=""><span><b>Get our book at home!</b><small>Real paper book on Amazon</small></span><i>Buy now</i></button>
     <div class="hidden-keep" hidden>
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
     </div>
     <p class="note">No ads &middot; No sign-up &middot; Works offline<br><button class="linkbtn" id="homeParents">For grown-ups</button></p>
+  </div>
+</section>
+
+<!-- Inside a book: Paint, Find, Learn for THIS book (Manuela 6 Dec) -->
+<section class="home" id="bookHome" aria-label="Book">
+  <div class="home-in">
+    <p class="pics-nav" style="justify-content:flex-start"><button class="btn teal small" id="bookBack"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Books</button></p>
+    <div class="bookhead"><img id="bookCover" src="books/ocean/cover.jpg" alt=""><h2 id="bookName">Ocean Animals</h2></div>
+    <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble">What shall we play?<br>Paint, find or learn!</div></div>
+    <div class="modes2">
+      <button class="mode2 paint" id="homeGo" aria-label="Let's paint!"><img src="img/mia-paint.webp" alt=""><span>Paint</span></button>
+      <button class="mode2 find" id="homeFind" aria-label="Let's find!"><img src="img/mia-find.webp" alt=""><span>Find</span></button>
+      <button class="mode2 learn" id="homeLearn" aria-label="Let's learn!"><img src="img/mia-learn.webp" alt=""><span>Learn</span></button>
+    </div>
+    <button class="buybook" data-buy aria-label="Get our book at home"><img id="buyCover" src="books/ocean/cover.jpg" alt=""><span><b>Get this book at home!</b><small>Real paper book on Amazon</small></span><i>Buy now</i></button>
   </div>
 </section>
 
@@ -525,6 +566,7 @@ button{font:inherit;color:inherit}
     <div id="paintExtras">
     <h3 class="sec">My art</h3>
     <div class="shelf" id="homeArtShelf"></div>
+    <button class="buybook" data-buy aria-label="Get our book at home"><img src="books/ocean/cover.jpg" alt=""><span><b>Get our book at home!</b><small>Real paper book on Amazon</small></span><i>Buy now</i></button>
     <h3 class="sec">More books</h3>
     <div class="shelf">
       <div class="book soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
@@ -658,6 +700,18 @@ button{font:inherit;color:inherit}
     <div class="cheer"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="bdayTitle"></div></div>
     <img class="parade-pic" id="bdayGift" alt="" hidden>
     <div class="big" id="bdayBtns"></div>
+  </div>
+</div>
+
+<!-- The paper book on Amazon: grown-ups only (behind the gate) -->
+<div class="scrim" id="sheetBuy" role="dialog" aria-modal="true" aria-labelledby="buyTitle">
+  <div class="sheet" style="text-align:center">
+    <button class="sheet-x" data-close aria-label="Close">&times;</button>
+    <h2 id="buyTitle">Our book at home</h2>
+    <img src="books/ocean/cover.jpg" alt="Look &amp; See, Color Me! Ocean Animals" style="width:min(220px,60%);border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink)">
+    <p><b>Look &amp; See, Color Me! Ocean Animals</b><br>45 seek-and-find scenes to color, printed in full color. Delivered to your home.</p>
+    <div class="big"><button class="btn coral" id="buyAmazon" style="font-size:22px;min-height:64px">Buy now on Amazon</button></div>
+    <p class="note">Opens amazon.com outside the app.</p>
   </div>
 </div>
 
@@ -1498,10 +1552,20 @@ function pickButton(p) {
   return b;
 }
 let pickFor = 'paint';   // the same picture list opens a picture to paint or to play Find with Mia
+// the open book: the child enters a book, then Paint / Find / Learn show only that book (Manuela 6 Dec)
+let curBook = XMAS ? 'christmas' : 'ocean';
+function inBook(p) { return p.id === 'blank' ? pickFor !== 'find' : curBook === 'christmas' ? p.season === 'christmas' : p.book === curBook; }
+const BOOK_INFO = { ocean: { name: 'Ocean Animals', cover: 'books/ocean/cover.jpg' }, christmas: { name: 'Christmas with Mia', cover: 'books/christmas/cover_color.jpg' } };
+const bookHome = $('#bookHome');
+function openBook(id) {
+  curBook = id; const b = BOOK_INFO[id];
+  $('#bookName').textContent = b.name; $('#bookCover').src = b.cover;
+  closeSheets(); home.classList.remove('on'); bookHome.classList.add('on');
+}
 function renderPicks() {
   const free = $('#picksFree'), book = $('#picksBook'), xmas = $('#picksXmas');
   free.innerHTML = ''; book.innerHTML = ''; xmas.innerHTML = '';
-  PICTURES.filter(p => pickFor !== 'find' || (p.color && (p.figs || []).length)).forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
+  PICTURES.filter(p => inBook(p) && (pickFor !== 'find' || (p.color && (p.figs || []).length))).forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
   $('#xmasSec').hidden = !xmas.children.length;
   $('#paintExtras').hidden = pickFor === 'find';   // My art and the next books belong to Paint
   const has = owned().includes('ocean');
@@ -1597,10 +1661,12 @@ function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
   const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : FREE.size ? FREE.size + ' free pictures' : '45 pictures'; b.classList.toggle('ok', own);
-  home.classList.add('on');
+  $('#oceanBadge2').textContent = b.textContent; $('#oceanBadge2').classList.toggle('ok', own);
+  $('#hbXmas').hidden = !XMAS;
+  bookHome.classList.remove('on'); home.classList.add('on');
   renderHomeArt(); renderKid();
   if (!kid().welcomed) { introOver.then(() => setTimeout(() => openWelcome(true), 300)); return; }
-  mia('hi');
+  mia('hi-home', null, 'hi');   // Hi! I'm Mia! What shall we play today?
   if (!kid().asked) setTimeout(openProfile, 400); else checkBirthday();
 }
 // Mia's welcome video: first time on its own, any time from "Meet Mia"
@@ -1619,11 +1685,22 @@ function closeWelcome() {
 $('#welcomeGo').addEventListener('click', closeWelcome);
 $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWelcome') closeWelcome(); });
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
-$('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('wow-super'); });
-$('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('wow-super'); });
-function hideHome() { home.classList.remove('on'); }
-$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('find-friends')); });   // Wow! Super! Let's find my friends! (voices we already have)
-$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('lets-paint')); });   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
+$('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('hi-watch', null, 'wow-super'); });
+$('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('hi-learn', null, 'wow-super'); });
+document.querySelectorAll('.hbook[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
+$('#bookBack').addEventListener('click', () => showHome());
+// the paper book on Amazon: grown-ups only, the whole app invites to it (Manuela 6 Dec)
+const AMAZON_URL = 'https://www.amazon.com/dp/B0HTQHGMFV';
+let buyBack = false;
+document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', async () => {
+  buyBack = !!b.closest('#sheetPics');
+  if (await parentalGate()) { gateCancel = null; openSheet('#sheetBuy'); } else if (buyBack) { buyBack = false; openSheet('#sheetPics'); }
+}));
+$('#sheetBuy .sheet-x').addEventListener('click', () => { if (buyBack) { buyBack = false; setTimeout(() => openSheet('#sheetPics'), 0); } });
+$('#buyAmazon').addEventListener('click', () => { window.open(AMAZON_URL, '_blank'); });
+function hideHome() { home.classList.remove('on'); bookHome.classList.remove('on'); }
+$('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('hi-find', null, 'find-friends'); });   // Hi! I'm Mia! Let's find my friends!   // Wow! Super! Let's find my friends! (voices we already have)
+$('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('hi'); });   // Hi! I'm Mia! Let's color and find my friends!   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
 $('#homeOcean').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); });
 $('#homeParents').addEventListener('click', async () => { if (await parentalGate()) { gateCancel = null; $('#parentsMsg').textContent = ''; openSheet('#sheetParents'); } });
 $('#parentsRestore').addEventListener('click', async () => {
@@ -2209,7 +2286,7 @@ async function openArt() {
   $('#artEmpty').hidden = art.length > 0;
 }
 $('#picsArt').addEventListener('click', openArt);
-$('#picsHome').addEventListener('click', () => { closeSheets(); showHome(); });
+$('#picsHome').addEventListener('click', () => { closeSheets(); openBook(curBook); });   // back to the open book's menu
 $('#btnHome').addEventListener('click', () => { closeSheets(); showHome(); });
 
 /* ---------- Open a picture ---------- */
