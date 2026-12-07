@@ -92,8 +92,8 @@ button{font:inherit;color:inherit}
 .hbook img{width:100%;aspect-ratio:8.5/11;object-fit:cover;border-radius:12px;border:2px solid var(--ink)}
 .hbook .bt{font:700 18px/1.1 Fredoka,system-ui,sans-serif}
 .hbook.soon{cursor:default;opacity:.8;box-shadow:0 3px 0 var(--ink);border-width:3px}
-.watchbig{display:flex;align-items:center;justify-content:center;gap:12px;width:min(420px,100%);margin:0 auto 12px;min-height:76px;border:4px solid var(--ink);border-radius:24px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--ink);font:700 26px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
-.watchbig svg{width:56px;height:auto}
+.watchbig{display:flex;align-items:center;justify-content:center;gap:12px;width:min(420px,100%);margin:0 auto 12px;min-height:110px;overflow:hidden;border:4px solid var(--ink);border-radius:24px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--ink);font:700 26px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
+.watchbig img{height:120px;width:auto;margin:-4px 0 -8px}
 .watchbig:active{transform:translateY(5px);box-shadow:none}
 .buybook{display:flex;align-items:center;gap:12px;width:min(420px,100%);margin:6px auto 12px;padding:8px 12px;border:3px solid var(--ink);border-radius:20px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--ink);cursor:pointer;text-align:left;font:600 14px/1.2 Fredoka,system-ui,sans-serif}
 .buybook img{width:54px;border-radius:6px;border:2px solid var(--ink)}
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit}
 .bookhead img{width:80px;border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink)}
 .bookhead h2{font:700 30px/1.1 Fredoka,system-ui,sans-serif;margin:0}
 #bookHome .modes2{max-width:none}
-#bookHome .mode2{width:min(230px,29vw)}
+#bookHome .mode2{width:min(190px,29vw)}
 @media (max-width:560px){#bookHome .modes2{flex-wrap:wrap;max-width:400px}#bookHome .mode2{width:min(170px,42vw)}}
 
 .btn.huge{min-height:68px;font-size:26px;padding:0 40px;margin:2px 0 6px}
@@ -479,7 +479,7 @@ button{font:inherit;color:inherit}
       <div class="hbook soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
       <div class="hbook soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
     </div>
-    <button class="watchbig" id="homeWatch" aria-label="Let's watch Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M27 23v18l15-9z" fill="#FF6245" stroke="#14263A" stroke-width="3" stroke-linejoin="round"/></svg><span>Watch Mia</span></button>
+    <button class="watchbig" id="homeWatch" aria-label="Let's watch Mia!"><img src="img/mia-watch.webp" alt=""><span>Watch Mia</span></button>
     <button class="buybook" data-buy aria-label="Get our book at home"><img src="books/ocean/cover.jpg" alt=""><span><b>Get our book at home!</b><small>Real paper book on Amazon</small></span><i>Buy now</i></button>
     <div class="hidden-keep" hidden>
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
