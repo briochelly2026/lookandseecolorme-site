@@ -128,7 +128,7 @@ button{font:inherit;color:inherit}
 .tray-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 18px/1.1 Fredoka,system-ui,sans-serif;padding:0 2px 6px}
 .tray-head .x{border:0;background:none;font:700 30px/1 Fredoka,system-ui,sans-serif;width:40px;height:36px;cursor:pointer;color:var(--ink)}
 .tray-head.done b{color:var(--berry)}
-.figs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+.figs{display:flex;gap:12px;padding:10px 8px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
 .figs::-webkit-scrollbar{display:none}
 .fig{flex:none;width:92px;border:3px solid var(--ink);border-radius:16px;background:#fff;padding:6px 4px 4px;display:grid;justify-items:center;gap:2px;cursor:pointer;position:relative}
 .fig img{width:62px;height:62px;object-fit:contain}
@@ -182,7 +182,7 @@ button{font:inherit;color:inherit}
 .app.finding .marks{display:block}
 .app.game #paint,.app.game #live{visibility:hidden}
 .app.game .findbar b small{display:none}
-.app.game .fig.ask{outline:5px solid #FEC621;outline-offset:2px;border-radius:14px;animation:askpulse 1s ease-in-out infinite}
+.app.finding .fig.ask{border-color:#FEC621;background:#FFF6CF;box-shadow:0 0 0 4px #FEC621;animation:askpulse 1s ease-in-out infinite}   /* outline looked cut on the iPad (Manuela 6 Dec) */
 @keyframes askpulse{50%{transform:scale(1.08)}}
 #guideNext.go{animation:askpulse 1s ease-in-out infinite;box-shadow:0 0 0 5px #FEC621}
 .mark{position:absolute;border:5px solid #2E9E4F;border-radius:50%;animation:markin .5s cubic-bezier(.2,1.6,.4,1)}
@@ -1625,7 +1625,7 @@ function renderFind() {
 let game = false, asking = -1;
 function findDone() { try { return JSON.parse(localStorage.getItem('colorme-finddone')) || []; } catch (_) { return []; } }
 function markFindDone(id) { const d = findDone(); if (!d.includes(id)) { d.push(id); try { localStorage.setItem('colorme-finddone', JSON.stringify(d)); } catch (_) {} } }
-function endGame() { game = false; asking = -1; app.classList.remove('game'); }
+function endGame() { game = false; asking = -1; findBusy = false; app.classList.remove('game'); }
 function leaveGame() { endGame(); exitFind(); showHome(); }
 async function openGame(p) {
   closeSheets(); hideHome();
@@ -1648,14 +1648,15 @@ function askNext() {
   mia('where-is', () => say(f), null);
 }
 const CHEERS = ['yay', 'wow-super', 'you-found-it'];
+let findBusy = false;
 function gameFound(i, last) {
   const f = current.figs[i];
   $('#findBar b').firstChild.textContent = `Yay! The ${f.name.toLowerCase()}!`;
   // "Yay! Repeat with me: starfish!" then a moment for the child to say it (Manuela 6 Dec: the child learns to pronounce)
-  mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => mia('repeat', () => say(f, () => setTimeout(() => {
-    if (!finding()) return;
-    if (last) { asking = -1; renderFind(); allFound(); } else askNext();
-  }, 1800))), 'good-job');
+  findBusy = true;   // taps wait while Mia talks, so a tap can't cut her off and leave the game stuck (Manuela 6 Dec)
+  const go = () => { if (!findBusy) return; findBusy = false; if (!finding()) return; if (last) { asking = -1; renderFind(); allFound(); } else askNext(); };
+  mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => mia('repeat', () => say(f, () => setTimeout(go, 1800))), 'good-job');
+  setTimeout(go, 9000);   // never stuck, even if a voice does not finish
 }
 function addMark(f, box) {
   const [x, y, w, h] = box, pad = 0.012;
@@ -1673,6 +1674,7 @@ function missAt(e, text) {
   board.appendChild(d); setTimeout(() => d.remove(), 1200);
 }
 function tapFind(e) {
+  if (findBusy) return;
   const p = toCanvas(e), fx = p.x / W, fy = p.y / H, figs = current.figs || [];
   const slack = 0.045;   // little fingers: a bit of room around each friend
   let hit = -1, area = Infinity;
@@ -1699,7 +1701,7 @@ function enterFind(e) {
   if (fromCheer) setTimeout(askNext, 300); else mia('find-friends', () => setTimeout(askNext, 300));
   view = { z: 1, tx: 0, ty: 0 }; layout();
 }
-function exitFind() { app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
+function exitFind() { findBusy = false; app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
 $('#findExit').addEventListener('click', () => game ? leaveGame() : exitFind());
 $('#trayClose').addEventListener('click', () => game ? leaveGame() : exitFind());
 tray.addEventListener('pointerdown', e => e.stopPropagation());
@@ -1796,7 +1798,8 @@ function chime() {   // a happy little tune
 }
 function allFound() {
   if (!finding()) return;
-  mia('found-all', () => { if (finding()) celebrate(); });
+  let shown = false; const win = () => { if (shown || !finding()) return; shown = true; celebrate(); };
+  mia('found-all', win); setTimeout(win, 5000);
 }
 function celebrate() {
   if (!finding()) return;
