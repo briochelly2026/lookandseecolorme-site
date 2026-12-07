@@ -79,6 +79,10 @@ button{font:inherit;color:inherit}
 .mode2 svg{width:62%;height:auto}
 .mode2.paint{background:var(--coral)}
 .mode2.find{background:#2E9E4F}
+.mode2.learn{background:#1FA6B1}
+.mode2.watch{background:#7E57C2}
+.modes2{flex-wrap:wrap;max-width:400px;margin-left:auto;margin-right:auto}
+.hidden-keep{display:none}
 .btn.huge{min-height:68px;font-size:26px;padding:0 40px;margin:2px 0 6px}
 .shelf{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:10px 0 6px}
 @media (min-width:560px){.shelf{grid-template-columns:repeat(3,1fr)}}
@@ -444,29 +448,40 @@ button{font:inherit;color:inherit}
   <div class="home-in">
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
-    <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>Let's color and find my friends!</div></div>
-    <div class="modes2">   <!-- two games, each with a picture a child knows without reading (Manuela 4 Dec) -->
-      <button class="mode2 paint" id="homeGo" aria-label="Let's color!"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(35 32 32)"><rect x="24" y="14" width="16" height="36" rx="3" fill="#FFD23F" stroke="#14263A" stroke-width="3.5"/><path d="M24 14 L32 2 L40 14 Z" fill="#E5322D" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="22" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="24" y="40" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/></g><path d="M6 58c8-6 14 2 22-3s14 1 22-3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Paint</span></button>
-      <button class="mode2 find" id="homeFind" aria-label="Find with Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M19 33l9 9 18-20" fill="none" stroke="#2E9E4F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Find</span></button>
+    <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>What shall we play today?</div></div>
+    <div class="modes2">   <!-- four big buttons a child knows without reading: Paint, Find, Learn, Watch (Manuela 6 Dec) -->
+      <button class="mode2 paint" id="homeGo" aria-label="Let's paint!"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(35 32 32)"><rect x="24" y="14" width="16" height="36" rx="3" fill="#FFD23F" stroke="#14263A" stroke-width="3.5"/><path d="M24 14 L32 2 L40 14 Z" fill="#E5322D" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><rect x="24" y="22" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/><rect x="24" y="40" width="16" height="5" fill="#fff" stroke="#14263A" stroke-width="2.5"/></g><path d="M6 58c8-6 14 2 22-3s14 1 22-3" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>Paint</span></button>
+      <button class="mode2 find" id="homeFind" aria-label="Let's find!"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M19 33l9 9 18-20" fill="none" stroke="#2E9E4F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Find</span></button>
+      <button class="mode2 learn" id="homeLearn" aria-label="Let's learn!"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 18c-7-5-16-6-24-4v34c8-2 17-1 24 4 7-5 16-6 24-4V14c-8-2-17-1-24 4z" fill="#fff" stroke="#14263A" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18v34" stroke="#14263A" stroke-width="3.5"/><path d="M14 24c4-1 9-1 13 1M14 31c4-1 9-1 13 1M37 25c4-2 9-2 13-1M37 32c4-2 9-2 13-1" stroke="#1FA6B1" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span>Learn</span></button>
+      <button class="mode2 watch" id="homeWatch" aria-label="Let's watch Mia!"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="8" fill="#fff" stroke="#14263A" stroke-width="4"/><path d="M27 23v18l15-9z" fill="#E5322D" stroke="#14263A" stroke-width="3" stroke-linejoin="round"/></svg><span>Watch</span></button>
     </div>
-    <h3 class="sec">My books</h3>
-    <div class="shelf">
+    <div class="hidden-keep" hidden>
       <button class="book" id="homeOcean"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge">45 pictures</span></button>
-      <div class="book soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
-      <div class="book soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
-      <div class="book soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
     </div>
-    <h3 class="sec">My art</h3>
-    <div class="shelf" id="homeArtShelf"></div>
-    <h3 class="sec">Watch Mia</h3>
+    <p class="note">No ads &middot; No sign-up &middot; Works offline<br><button class="linkbtn" id="homeParents">For grown-ups</button></p>
+  </div>
+</section>
+
+<!-- Watch Mia: episodes by section, they play one after another -->
+<div class="scrim" id="sheetWatch" role="dialog" aria-modal="true" aria-labelledby="watchTitle">
+  <div class="sheet">
+    <button class="sheet-x" data-close aria-label="Close">&times;</button>
+    <h2 id="watchTitle">Watch Mia!</h2>
     <div class="shelf watch">
       <button class="book vid" id="homeWelcome"><span class="vthumb"><img src="img/welcome.webp" alt="" style="object-position:50% 25%"><i></i></span><span class="bt">Meet Mia</span></button>
       <button class="book vid" data-list="UULFpAjJBGCqhsbTDvwiAO4wLg"><span class="vthumb"><img src="img/watch-color.webp" alt=""><i></i></span><span class="bt">Color with Mia</span></button>
       <button class="book vid" data-list="UUSHpAjJBGCqhsbTDvwiAO4wLg"><span class="vthumb"><img src="img/watch-stories.webp" alt=""><i></i></span><span class="bt">Mia's stories</span></button>
     </div>
-    <p class="note">No ads &middot; No sign-up &middot; Works offline<br><button class="linkbtn" id="homeParents">For grown-ups</button></p>
   </div>
-</section>
+</div>
+<!-- Learn with Mia: fun facts, one video per ocean friend -->
+<div class="scrim" id="sheetLearn" role="dialog" aria-modal="true" aria-labelledby="learnTitle">
+  <div class="sheet">
+    <button class="sheet-x" data-close aria-label="Close">&times;</button>
+    <h2 id="learnTitle">Learn with Mia!</h2>
+    <div class="shelf"><div class="book soon"><div class="soon-cover" style="background:#E6F6FC"><img src="img/mia-hi.webp" alt="" style="width:80%;border:0;aspect-ratio:auto;background:none"></div><span class="bt">Fun facts about sea friends</span><span class="badge gray">Coming soon</span></div></div>
+  </div>
+</div>
 
 <!-- For grown-ups -->
 <div class="scrim" id="sheetParents" role="dialog" aria-modal="true" aria-labelledby="parentsTitle">
@@ -507,6 +522,16 @@ button{font:inherit;color:inherit}
     <div class="picks" id="picksFree"></div>
     <div class="sec-row"><h3 class="sec">Ocean Animals book <small id="oceanCount"></small></h3><button class="btn coral small" id="btnShopOcean">Unlock all</button></div>
     <div class="picks" id="picksBook"></div>
+    <div id="paintExtras">
+    <h3 class="sec">My art</h3>
+    <div class="shelf" id="homeArtShelf"></div>
+    <h3 class="sec">More books</h3>
+    <div class="shelf">
+      <div class="book soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
+      <div class="book soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
+      <div class="book soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
+    </div>
+    </div>
     <p class="note">Free. No ads. No sign-up. <b>Your drawings stay on this device.</b><br>More friends from the Look &amp; See, Color Me! books at www.lookandseecolorme.com</p>
   </div>
 </div>
@@ -1478,6 +1503,7 @@ function renderPicks() {
   free.innerHTML = ''; book.innerHTML = ''; xmas.innerHTML = '';
   PICTURES.filter(p => pickFor !== 'find' || (p.color && (p.figs || []).length)).forEach(p => (p.season ? xmas : FREE.has(p.id) || !p.book ? free : book).appendChild(pickButton(p)));
   $('#xmasSec').hidden = !xmas.children.length;
+  $('#paintExtras').hidden = pickFor === 'find';   // My art and the next books belong to Paint
   const has = owned().includes('ocean');
   $('#btnShopOcean').hidden = has;
   $('#oceanCount').textContent = '45 scenes';
@@ -1593,6 +1619,8 @@ function closeWelcome() {
 $('#welcomeGo').addEventListener('click', closeWelcome);
 $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWelcome') closeWelcome(); });
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
+$('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('wow-super'); });
+$('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('wow-super'); });
 function hideHome() { home.classList.remove('on'); }
 $('#homeFind').addEventListener('click', () => { pickFor = 'find'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('find-friends')); });   // Wow! Super! Let's find my friends! (voices we already have)
 $('#homeGo').addEventListener('click', () => { pickFor = 'paint'; hideHome(); renderPicks(); openSheet('#sheetPics'); mia('wow-super', () => mia('lets-paint')); });   // Wow! Super! Let's paint something special today! (birthday line without 'Happy birthday')   // always let the child choose the picture
@@ -2018,7 +2046,7 @@ function avatarSrc(a) { return 'books/ocean/figs/' + (AVATARS.includes(a) ? a : 
 function renderKid() {
   const k = kid(), name = kidName();
   const hello = $('#helloBubble'); hello.innerHTML = '';
-  hello.append(name ? `Hi, ${name}! I'm Mia.` : "Hi, I'm Mia!", document.createElement('br'), "Let's color and find my friends!");
+  hello.append(name ? `Hi, ${name}! I'm Mia.` : "Hi, I'm Mia!", document.createElement('br'), "What shall we play today?");
   const chip = $('#kidChip'); chip.hidden = !name && !k.avatar;
   $('#kidAvatar').src = avatarSrc(k.avatar); $('#kidChipName').textContent = name || 'Me';
 }
