@@ -1974,8 +1974,8 @@ function chime() {   // a happy little tune
 }
 function allFound() {
   if (!finding()) return;
-  let shown = false; const win = () => { if (shown || !finding()) return; shown = true; celebrate(); };
-  mia('found-all', win); setTimeout(win, 5000);
+  // Manuela 9 Dec: Mia's dance came late. Show the dance right away while she says "Wow! You found them all!"
+  celebrate(); mia('found-all');
 }
 function celebrate() {
   if (!finding()) return;
