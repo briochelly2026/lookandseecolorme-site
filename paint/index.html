@@ -103,6 +103,11 @@ button{font:inherit;color:inherit}
 .play{font-style:normal;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:10px 20px;font:700 21px/1 Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);margin-top:4px}
 .play.green{background:#2E9E4F;color:#fff}
 .play.buy{background:var(--coral);color:#fff}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.05)}}
+.hbig .play{animation:bob 1.6s ease-in-out infinite}.hbig.xmas .play{animation-delay:.8s}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg) scale(1.15)}75%{transform:rotate(8deg) scale(1.15)}}
+.soonrow img.wig{animation:wig .5s ease-in-out 2}
+@media (prefers-reduced-motion:reduce){.hbig .play{animation:none}}
 .soonrow{display:flex;align-items:center;justify-content:center;gap:10px;opacity:.75;margin-top:2px}
 .soonrow span{font:700 15px/1.1 Fredoka,system-ui,sans-serif;color:var(--muted)}
 .soonrow img{width:46px;aspect-ratio:8.5/11;object-fit:cover;border-radius:6px;border:2px solid var(--ink);filter:grayscale(.3)}
@@ -703,13 +708,15 @@ button{font:inherit;color:inherit}
 <!-- The child's profile: name, favorite friend, birthday. Kept only on this device. -->
 <div class="scrim" id="sheetProfile" role="dialog" aria-modal="true" aria-labelledby="profTitle">
   <div class="sheet">
-    <div class="cheer" style="margin-bottom:6px"><img class="mia" src="img/mia-hi.webp" alt="Mia" style="width:min(110px,28vw)"><div class="bubble" id="profTitle" style="margin-bottom:26px">Hi! I'm Mia!<br>What's your name?</div></div>
+    <div class="cheer" style="margin-bottom:6px"><img class="mia" src="img/mia-hi.webp" alt="Mia" style="width:min(110px,28vw)"><div class="bubble" id="profTitle" style="margin-bottom:26px">Hi! I'm Mia!<br>Let's play!</div></div>
+    <div class="big" style="margin:0 0 16px"><button class="btn green" id="profPlay" style="font-size:26px;padding:16px 34px">&#9654; Let's play!</button></div>   <!-- Manuela 10 Dec: a child can't type, playing comes first -->
+    <h3 class="sec" style="text-align:center;color:var(--muted)">For grown-ups (optional): name, friend and birthday</h3>
     <input class="name-in" id="profName" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" aria-label="Your name">
     <h3 class="sec" style="text-align:center">Pick your friend</h3>
     <div class="avatars" id="profAvatars"></div>
     <h3 class="sec" style="text-align:center">When is your birthday? <small>(Mia has a gift!)</small></h3>
     <div class="bday"><select id="profMonth" aria-label="Month"></select><select id="profDay" aria-label="Day"></select></div>
-    <div class="big" style="margin-top:14px"><button class="btn coral" id="profSave">Let's go!</button></div>
+    <div class="big" style="margin-top:14px"><button class="btn" id="profSave">Save</button></div>
     <p class="note">Your name and birthday stay only on this device.<br><button class="linkbtn" id="profSkip">Not now</button></p>
   </div>
 </div>
@@ -1720,7 +1727,7 @@ function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
   const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : FREE.size ? FREE.size + ' free pictures' : '45 pictures'; b.classList.toggle('ok', own);
-  $('#oceanPlay').innerHTML = own ? '&#9654; Play' : 'Buy &middot; ' + ((Store.priceOf && Store.priceOf(BOOKS[0].product)) || BOOKS[0].price); $('#oceanPlay').classList.toggle('buy', !own);   // Manuela 10 Dec: Buy until bought, then Play
+  $('#oceanPlay').innerHTML = own ? '&#9654; Play' : '&#128274; Buy &middot; ' + ((Store.priceOf && Store.priceOf(BOOKS[0].product)) || BOOKS[0].price); $('#oceanPlay').classList.toggle('buy', !own);   // Manuela 10 Dec: Buy until bought, then Play
   $('#oceanBadge2').textContent = own ? 'All 45 pictures unlocked' : FREE.size ? '45 pictures · ' + FREE.size + ' free' : '45 pictures';
   $('#hbXmas').hidden = !XMAS;
   bookHome.classList.remove('on'); home.classList.add('on');
@@ -1748,7 +1755,9 @@ $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 $('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('go-watch', null, 'wow-super'); });
 $('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('go-learn', null, 'wow-super'); });
 $('#oceanPlay').addEventListener('click', e => { if (owned().includes('ocean')) return; e.stopPropagation(); openShop(null); });   // the purchase itself stays behind the grown-ups gate
-document.querySelectorAll('.hbig[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
+document.querySelectorAll('.hbig[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); b.dataset.book === 'ocean' ? mia('play-ocean', null, 'wow-super') : mia('lets-play', null, 'yay'); }));   // Manuela 10 Dec: free book says just "Let's play!" (its theme changes after Christmas)
+// coming-soon covers never stay silent: they wiggle and Mia reacts (Manuela 10 Dec)
+document.querySelectorAll('.soonrow img').forEach(im => { im.style.cursor = 'pointer'; im.addEventListener('click', () => { im.classList.remove('wig'); void im.offsetWidth; im.classList.add('wig'); mia('coming-soon', null, 'wow-super'); }); });
 $('#bookBack').addEventListener('click', () => showHome());
 // tapping Mia (or her bubble) says her line again (Manuela 6 Dec)
 document.querySelectorAll('#home .hello, #bookHome .hello').forEach(h => { h.style.cursor = 'pointer'; h.addEventListener('click', () => h.closest('#bookHome') ? mia('book-menu', null, 'hi-home') : mia('hi-home', null, 'hi')); });
@@ -2213,6 +2222,7 @@ $('#profSave').addEventListener('click', () => {
   setKid({ ...old, asked: true, name, avatar: profAvatar || old.avatar || null, bday: m && d ? `${m}-${d}` : '' });
   closeSheets(); renderKid(); checkBirthday();
 });
+$('#profPlay').addEventListener('click', () => $('#profSkip').click());
 $('#profSkip').addEventListener('click', () => { setKid({ ...kid(), asked: true }); closeSheets(); });
 $('#kidChip').addEventListener('click', openProfile);
 
