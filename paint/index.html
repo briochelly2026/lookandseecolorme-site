@@ -102,6 +102,7 @@ button{font:inherit;color:inherit}
 .hb-t small{font:600 15px/1.2 Fredoka,system-ui,sans-serif;color:var(--muted)}
 .play{font-style:normal;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:10px 20px;font:700 21px/1 Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);margin-top:4px}
 .play.green{background:#2E9E4F;color:#fff}
+.play.buy{background:var(--coral);color:#fff}
 .soonrow{display:flex;align-items:center;justify-content:center;gap:10px;opacity:.75;margin-top:2px}
 .soonrow span{font:700 15px/1.1 Fredoka,system-ui,sans-serif;color:var(--muted)}
 .soonrow img{width:46px;aspect-ratio:8.5/11;object-fit:cover;border-radius:6px;border:2px solid var(--ink);filter:grayscale(.3)}
@@ -496,7 +497,7 @@ button{font:inherit;color:inherit}
     <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>What shall we play today?</div></div>
     <div class="homebooks" id="homeBooks">   <!-- Manuela 10 Dec: one clear big card per book with a Play button; coming soon small at the end -->
       <button class="hbig xmas" data-book="christmas" id="hbXmas" aria-label="Play Christmas with Mia, free"><img src="books/christmas/cover_color.jpg" alt=""><span class="hb-t"><b>Christmas with Mia</b><small>5 Christmas pictures</small><i class="play green">&#9654; Play free</i></span></button>
-      <button class="hbig" data-book="ocean" aria-label="Play Ocean Animals"><img src="books/ocean/cover.jpg" alt=""><span class="hb-t"><b>Ocean Animals</b><small id="oceanBadge2"></small><i class="play">&#9654; Play</i></span></button>
+      <button class="hbig" data-book="ocean" aria-label="Play Ocean Animals"><img src="books/ocean/cover.jpg" alt=""><span class="hb-t"><b>Ocean Animals</b><small id="oceanBadge2"></small><i class="play" id="oceanPlay">&#9654; Play</i></span></button>
       <div class="soonrow" aria-label="New books coming soon: Dinosaurs, Farm Animals, Jungle Friends"><span>Coming soon</span><img src="books/soon/dinosaurs.webp" alt=""><img src="books/soon/farm.webp" alt=""><img src="books/soon/jungle.webp" alt=""></div>
     </div>
     <button class="watchbig" id="homeWatch" aria-label="Let's watch Mia!"><img src="img/mia-watch.webp" alt=""><span>Watch Mia</span></button>
@@ -1719,6 +1720,7 @@ function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
   const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : FREE.size ? FREE.size + ' free pictures' : '45 pictures'; b.classList.toggle('ok', own);
+  $('#oceanPlay').innerHTML = own ? '&#9654; Play' : 'Buy &middot; ' + ((Store.priceOf && Store.priceOf(BOOKS[0].product)) || BOOKS[0].price); $('#oceanPlay').classList.toggle('buy', !own);   // Manuela 10 Dec: Buy until bought, then Play
   $('#oceanBadge2').textContent = own ? 'All 45 pictures unlocked' : FREE.size ? '45 pictures · ' + FREE.size + ' free' : '45 pictures';
   $('#hbXmas').hidden = !XMAS;
   bookHome.classList.remove('on'); home.classList.add('on');
@@ -1745,6 +1747,7 @@ $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWe
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 $('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('go-watch', null, 'wow-super'); });
 $('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('go-learn', null, 'wow-super'); });
+$('#oceanPlay').addEventListener('click', e => { if (owned().includes('ocean')) return; e.stopPropagation(); openShop(null); });   // the purchase itself stays behind the grown-ups gate
 document.querySelectorAll('.hbig[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
 $('#bookBack').addEventListener('click', () => showHome());
 // tapping Mia (or her bubble) says her line again (Manuela 6 Dec)
