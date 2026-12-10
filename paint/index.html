@@ -92,6 +92,19 @@ button{font:inherit;color:inherit}
 .hbook img{width:100%;aspect-ratio:8.5/11;object-fit:cover;border-radius:12px;border:2px solid var(--ink)}
 .hbook .bt{font:700 18px/1.1 Fredoka,system-ui,sans-serif}
 .hbook.soon{cursor:default;opacity:.8;box-shadow:0 3px 0 var(--ink);border-width:3px}
+.homebooks{display:flex;flex-direction:column;gap:14px;max-width:440px}
+.hbig{display:flex;align-items:center;gap:14px;width:100%;border:4px solid var(--ink);border-radius:24px;background:#fff;padding:10px 14px 10px 10px;box-shadow:0 5px 0 var(--ink);cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.hbig:active{transform:translateY(5px);box-shadow:none}
+.hbig.xmas{background:linear-gradient(135deg,#FDECEC,#E8F6EC)}
+.hbig img{width:112px;aspect-ratio:8.5/11;object-fit:cover;border-radius:12px;border:3px solid var(--ink);flex:none;background:#fff}
+.hb-t{flex:1;display:grid;gap:6px;justify-items:start}
+.hb-t b{font:700 23px/1.1 Fredoka,system-ui,sans-serif}
+.hb-t small{font:600 15px/1.2 Fredoka,system-ui,sans-serif;color:var(--muted)}
+.play{font-style:normal;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:10px 20px;font:700 21px/1 Fredoka,system-ui,sans-serif;box-shadow:0 3px 0 var(--ink);margin-top:4px}
+.play.green{background:#2E9E4F;color:#fff}
+.soonrow{display:flex;align-items:center;justify-content:center;gap:10px;opacity:.75;margin-top:2px}
+.soonrow span{font:700 15px/1.1 Fredoka,system-ui,sans-serif;color:var(--muted)}
+.soonrow img{width:46px;aspect-ratio:8.5/11;object-fit:cover;border-radius:6px;border:2px solid var(--ink);filter:grayscale(.3)}
 .watchbig{display:flex;align-items:center;justify-content:center;gap:12px;width:min(420px,100%);margin:0 auto 12px;min-height:110px;overflow:hidden;border:4px solid var(--ink);border-radius:24px;background:var(--coral);color:#fff;box-shadow:0 5px 0 var(--ink);font:700 26px/1 Fredoka,system-ui,sans-serif;cursor:pointer}
 .watchbig img{height:120px;width:auto;margin:-4px 0 -8px}
 .watchbig:active{transform:translateY(5px);box-shadow:none}
@@ -481,12 +494,10 @@ button{font:inherit;color:inherit}
     <img class="home-logo" src="../assets/img/logo.webp" alt="Look &amp; See, Color Me!">
     <button class="kid" id="kidChip" hidden><img id="kidAvatar" alt=""><span id="kidChipName"></span></button>
     <div class="hello"><img class="mia" src="img/mia-hi.webp" alt="Mia"><div class="bubble" id="helloBubble">Hi, I'm Mia!<br>What shall we play today?</div></div>
-    <div class="homebooks" id="homeBooks">   <!-- the child opens a BOOK first; inside it Paint, Find, Learn (Manuela 6 Dec) -->
-      <button class="hbook" data-book="christmas" id="hbXmas" aria-label="Christmas with Mia"><img src="books/christmas/cover_color.jpg" alt=""><span class="bt">Christmas</span><span class="badge ok">Free</span></button>
-      <button class="hbook" data-book="ocean" aria-label="Ocean Animals"><img src="books/ocean/cover.jpg" alt=""><span class="bt">Ocean Animals</span><span class="badge" id="oceanBadge2"></span></button>
-      <div class="hbook soon" aria-label="Dinosaurs, coming soon"><img src="books/soon/dinosaurs.webp" alt=""><span class="bt">Dinosaurs</span><span class="badge gray">Coming soon</span></div>
-      <div class="hbook soon" aria-label="Farm Animals, coming soon"><img src="books/soon/farm.webp" alt=""><span class="bt">Farm Animals</span><span class="badge gray">Coming soon</span></div>
-      <div class="hbook soon" aria-label="Jungle Friends, coming soon"><img src="books/soon/jungle.webp" alt=""><span class="bt">Jungle Friends</span><span class="badge gray">Coming soon</span></div>
+    <div class="homebooks" id="homeBooks">   <!-- Manuela 10 Dec: one clear big card per book with a Play button; coming soon small at the end -->
+      <button class="hbig xmas" data-book="christmas" id="hbXmas" aria-label="Play Christmas with Mia, free"><img src="books/christmas/cover_color.jpg" alt=""><span class="hb-t"><b>Christmas with Mia</b><small>5 Christmas pictures</small><i class="play green">&#9654; Play free</i></span></button>
+      <button class="hbig" data-book="ocean" aria-label="Play Ocean Animals"><img src="books/ocean/cover.jpg" alt=""><span class="hb-t"><b>Ocean Animals</b><small id="oceanBadge2"></small><i class="play">&#9654; Play</i></span></button>
+      <div class="soonrow" aria-label="New books coming soon: Dinosaurs, Farm Animals, Jungle Friends"><span>Coming soon</span><img src="books/soon/dinosaurs.webp" alt=""><img src="books/soon/farm.webp" alt=""><img src="books/soon/jungle.webp" alt=""></div>
     </div>
     <button class="watchbig" id="homeWatch" aria-label="Let's watch Mia!"><img src="img/mia-watch.webp" alt=""><span>Watch Mia</span></button>
     <button class="buybook" data-buy aria-label="Get our book at home"><img src="books/ocean/cover.jpg" alt=""><span><b>Get our book at home!</b><small>Real paper book on Amazon</small></span><i>Buy now</i></button>
@@ -1708,7 +1719,7 @@ function showHome() {
   closeSheets();
   const own = owned().includes('ocean');
   const b = $('#oceanBadge'); b.textContent = own ? 'All 45 unlocked' : FREE.size ? FREE.size + ' free pictures' : '45 pictures'; b.classList.toggle('ok', own);
-  $('#oceanBadge2').textContent = b.textContent; $('#oceanBadge2').classList.toggle('ok', own);
+  $('#oceanBadge2').textContent = own ? 'All 45 pictures unlocked' : FREE.size ? '45 pictures · ' + FREE.size + ' free' : '45 pictures';
   $('#hbXmas').hidden = !XMAS;
   bookHome.classList.remove('on'); home.classList.add('on');
   renderHomeArt(); renderKid();
@@ -1734,7 +1745,7 @@ $('#sheetWelcome').addEventListener('click', e => { if (e.target.id === 'sheetWe
 $('#homeWelcome').addEventListener('click', () => openWelcome(false));
 $('#homeWatch').addEventListener('click', () => { openSheet('#sheetWatch'); mia('go-watch', null, 'wow-super'); });
 $('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia('go-learn', null, 'wow-super'); });
-document.querySelectorAll('.hbook[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
+document.querySelectorAll('.hbig[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); mia('wow-super'); }));
 $('#bookBack').addEventListener('click', () => showHome());
 // tapping Mia (or her bubble) says her line again (Manuela 6 Dec)
 document.querySelectorAll('#home .hello, #bookHome .hello').forEach(h => { h.style.cursor = 'pointer'; h.addEventListener('click', () => h.closest('#bookHome') ? mia('book-menu', null, 'hi-home') : mia('hi-home', null, 'hi')); });
