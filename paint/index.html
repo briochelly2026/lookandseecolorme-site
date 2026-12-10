@@ -1758,7 +1758,7 @@ $('#homeLearn').addEventListener('click', () => { openSheet('#sheetLearn'); mia(
 $('#oceanPlay').addEventListener('click', e => { if (owned().includes('ocean')) return; e.stopPropagation(); openShop(null); });   // the purchase itself stays behind the grown-ups gate
 document.querySelectorAll('.hbig[data-book]').forEach(b => b.addEventListener('click', () => { openBook(b.dataset.book); b.dataset.book === 'ocean' ? mia('play-ocean', null, 'wow-super') : mia('lets-play', null, 'yay'); }));   // Manuela 10 Dec: free book says just "Let's play!" (its theme changes after Christmas)
 // coming-soon covers never stay silent: they wiggle and Mia reacts (Manuela 10 Dec)
-document.querySelectorAll('.soonrow img').forEach(im => { im.style.cursor = 'pointer'; im.addEventListener('click', () => { im.classList.remove('wig'); void im.offsetWidth; im.classList.add('wig'); mia('coming-soon', null, 'wow-super'); }); });
+document.querySelectorAll('.soonrow img').forEach(im => { im.style.cursor = 'pointer'; im.addEventListener('click', () => { im.classList.remove('wig'); void im.offsetWidth; im.classList.add('wig'); mia('coming-soon', null, 'try-again'); }); });
 $('#bookBack').addEventListener('click', () => showHome());
 // tapping Mia (or her bubble) says her line again (Manuela 6 Dec)
 document.querySelectorAll('#home .hello, #bookHome .hello').forEach(h => { h.style.cursor = 'pointer'; h.addEventListener('click', () => h.closest('#bookHome') ? mia('book-menu', null, 'hi-home') : mia('hi-home', null, 'hi')); });
