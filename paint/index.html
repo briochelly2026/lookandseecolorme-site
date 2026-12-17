@@ -1921,20 +1921,21 @@ const ICONS = {
   grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>' };
 function iconBtn(label, icon, fn) { const b = document.createElement('button'); b.className = 'roundbtn ' + icon; b.setAttribute('aria-label', label); b.innerHTML = ICONS[icon]; b.addEventListener('click', fn); return b; }
 function bigBtn(label, cls, fn) { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; }
-function nextPicture() {
-  const list = PICTURES.filter(p => p.id !== 'blank');
+// Next = the next picture of the SAME book that the child can open; locked ones are skipped (17 Dec: Find stopped after the last free picture)
+function nextIn(list) {
   const i = list.findIndex(p => p.id === current.id);
-  return list[(i + 1) % list.length] || list[0];
+  for (let k = 1; k <= list.length; k++) { const n = list[(i + k) % list.length]; if (unlocked(n)) return n; }
+  return null;
 }
+function nextPicture() { return nextIn(PICTURES.filter(p => p.id !== 'blank' && inBook(p))) || nextIn(PICTURES.filter(p => p.id !== 'blank')); }
 async function goNext() {
-  if (game) {   // Find with Mia: the next picture that has its colored version
-    const list = PICTURES.filter(p => p.color && (p.figs || []).length), i = list.findIndex(p => p.id === current.id);
-    const n = list[(i + 1) % list.length]; closeSheets();
-    if (!unlocked(n)) { endGame(); exitFind(); openShop(n); return; }
+  if (game) {   // Find with Mia: the next picture of this book that has its colored version
+    const n = nextIn(PICTURES.filter(p => p.color && (p.figs || []).length && inBook(p))); closeSheets();
+    if (!n || n.id === current.id) { endGame(); exitFind(); renderPicks(); openSheet('#sheetPics'); return; }
     openGame(n); return;
   }
   const n = nextPicture(), stay = guidedFlow || !!guide || style() === 'steps'; closeSheets(); exitFind();   // part by part keeps going part by part (Manuela 6 Dec)
-  if (!unlocked(n)) { openShop(n); return; }
+  if (!n) { renderPicks(); openSheet('#sheetPics'); return; }
   await openPicture(n);
   if (stay && n.src) { setMode(n.id, 'steps'); startGuide(); }
 }
