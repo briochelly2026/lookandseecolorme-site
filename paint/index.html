@@ -586,9 +586,9 @@ button{font:inherit;color:inherit}
     <p class="pics-nav"><button class="btn teal small" id="picsHome"><svg class="bi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Home</button> <button class="btn sun small" id="picsArt">See my art</button> <button class="ibtn music-btn" data-music aria-label="Music on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path class="mute" d="M3 3l18 18"/></svg></button></p>
     <p>Paint anywhere you like, even outside the lines.</p>
     <div id="xmasSec" hidden><h3 class="sec">Christmas with Mia &#127876; <small>free</small></h3><div class="picks" id="picksXmas"></div></div>
-    <h3 class="sec">Free pictures</h3>
+    <h3 class="sec" id="freeHead">Free pictures</h3>
     <div class="picks" id="picksFree"></div>
-    <div class="sec-row"><h3 class="sec">Ocean Animals book <small id="oceanCount"></small></h3><button class="btn coral small" id="btnShopOcean">Unlock all</button></div>
+    <div class="sec-row" id="oceanHead"><h3 class="sec">Ocean Animals book <small id="oceanCount"></small></h3><button class="btn coral small" id="btnShopOcean">Unlock all</button></div>
     <div class="picks" id="picksBook"></div>
     <div id="paintExtras">
     <h3 class="sec">My art</h3>
@@ -1638,6 +1638,7 @@ function renderPicks() {
   const has = owned().includes('ocean');
   $('#btnShopOcean').hidden = has;
   $('#oceanCount').textContent = '45 scenes';
+  $('#oceanHead').hidden = !book.children.length; $('#freeHead').hidden = !free.children.length;   // each book shows only its own sections (17 Dec)
 }
 $('#btnShopOcean').addEventListener('click', () => openShop(null));
 
