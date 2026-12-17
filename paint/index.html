@@ -1840,13 +1840,14 @@ function askNext() {
   mia('where-is', () => say(f), null);
 }
 const CHEERS = ['yay', 'wow-super', 'you-found-it'];
-let findBusy = false;
+let findBusy = false, foundTok = 0;
 function gameFound(i, last) {
   const f = current.figs[i];
   $('#findBar b').firstChild.textContent = `Yay! The ${f.name.toLowerCase()}!`;
   // "Yay! Repeat with me: starfish!" then a moment for the child to say it (Manuela 6 Dec: the child learns to pronounce)
   findBusy = true;   // taps wait while Mia talks, so a tap can't cut her off and leave the game stuck (Manuela 6 Dec)
-  const go = () => { if (!findBusy) return; findBusy = false; if (!finding()) return; if (last) { asking = -1; renderFind(); allFound(); } else askNext(); };
+  const tok = ++foundTok;   // 17 Dec: the safety timer of an earlier friend must not cut off this friend's "Yay! Repeat with me"
+  const go = () => { if (!findBusy || tok !== foundTok) return; findBusy = false; if (!finding()) return; if (last) { asking = -1; renderFind(); allFound(); } else askNext(); };
   mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => mia('repeat', () => say(f, () => setTimeout(go, 1800))), 'good-job');
   setTimeout(go, 9000);   // never stuck, even if a voice does not finish
 }
@@ -1885,7 +1886,7 @@ function tapFind(e) {
   foundIt(hit);
 }
 function foundIt(i) {
-  const list = foundList(); list.push(i); setFound(list);
+  const list = foundList(); if (i < 0 || list.includes(i)) return; list.push(i); setFound(list);   // a friend counts once
   // painted or colored picture, the same game: Mia asks for each friend and says its name (Manuela 6 Dec)
   gameFound(i, list.length >= current.figs.length); renderFind(); hooray(i);
 }
