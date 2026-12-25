@@ -21,12 +21,7 @@
     {
      "img": "figs/g_ocean01_dolphin.webp",
      "name": "Dolphin",
-     "box": [
-      0.2,
-      0.26,
-      0.54,
-      0.46
-     ],
+     "box": [0.09, 0.2, 0.8, 0.61],
      "voice": "voice/dolphin.mp3"
     },
     {

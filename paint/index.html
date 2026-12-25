@@ -1280,6 +1280,9 @@ board.addEventListener('pointerdown', e => {
   if (e.button > 0) return;
   if (e.target.closest('.ibtn') || e.target.closest('.tray')) return;
   if (e.target.closest('.findbar') || e.target.closest('.done-btn')) return;
+  // 25 Dec (Manuela: "se queda ahí"): if iPad ever lost a finger's "up" (a sheet opened over it, a palm on the edge),
+  // that finger stayed counted and every new tap looked like a two-finger pinch: no find, no paint. A first finger starts clean.
+  if (e.isPrimary && pointers.size) { if (stroke) endStroke(true); pointers.clear(); tap = null; pan = null; gesture = null; }
   board.setPointerCapture?.(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 1) {
@@ -1313,6 +1316,7 @@ function lift(e) {
 }
 board.addEventListener('pointerup', lift);
 board.addEventListener('pointercancel', lift);
+board.addEventListener('lostpointercapture', lift);
 board.addEventListener('contextmenu', e => e.preventDefault());
 
 function two() { const [a, b] = [...pointers.values()]; return { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; }
@@ -1600,7 +1604,7 @@ document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e =
 $('#btnClear').addEventListener('click', () => openSheet('#sheetClear'));
 $('#doClear').addEventListener('click', () => { pushUndo(); pctx.clearRect(0, 0, W, H); autosave(); closeSheets(); });
 $('#btnSave').addEventListener('click', () => { $('#shareMsg').textContent = ''; openSheet('#sheetSave'); });
-$('#btnPics').addEventListener('click', () => { pickFor = 'paint'; renderPicks(); openSheet('#sheetPics'); });
+$('#btnPics').addEventListener('click', () => { pickFor = game ? 'find' : 'paint'; renderPicks(); openSheet('#sheetPics'); });   // 25 Dec (Manuela): playing Find, the pictures button shows the Find pictures and keeps playing Find
 
 const LOCK = '<span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#14263A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>';
 function pickButton(p) {
@@ -1817,7 +1821,7 @@ function renderFind() {
 let game = false, asking = -1;
 function findDone() { try { return JSON.parse(localStorage.getItem('colorme-finddone')) || []; } catch (_) { return []; } }
 function markFindDone(id) { const d = findDone(); if (!d.includes(id)) { d.push(id); try { localStorage.setItem('colorme-finddone', JSON.stringify(d)); } catch (_) {} } }
-function endGame() { game = false; asking = -1; findBusy = false; app.classList.remove('game'); }
+function endGame() { game = false; asking = -1; findBusy = false; foundTok++; app.classList.remove('game'); }   // foundTok++: Mia's timers from the last picture stop here
 function leaveGame() { endGame(); exitFind(); showHome(); }
 async function openGame(p) {
   closeSheets(); hideHome();
@@ -1825,6 +1829,7 @@ async function openGame(p) {
   game = true; app.classList.add('game');
   lines.src = p.color; await lines.decode().catch(() => {});
   if (foundList().length >= (current.figs || []).length) setFound([]);   // finished before: play it again; half done: go on where the child left it
+  findBusy = false; foundTok++;   // a new picture: nothing left over from the one before can block taps or end this game
   app.classList.add('finding'); tray.hidden = false; renderFind();
   view = { z: 1, tx: 0, ty: 0 }; layout();
   setTimeout(askNext, 400);
@@ -1844,11 +1849,23 @@ let findBusy = false, foundTok = 0;
 function gameFound(i, last) {
   const f = current.figs[i];
   $('#findBar b').firstChild.textContent = `Yay! The ${f.name.toLowerCase()}!`;
-  // "Yay! Repeat with me: starfish!" then a moment for the child to say it (Manuela 6 Dec: the child learns to pronounce)
-  findBusy = true;   // taps wait while Mia talks, so a tap can't cut her off and leave the game stuck (Manuela 6 Dec)
-  const tok = ++foundTok;   // 17 Dec: the safety timer of an earlier friend must not cut off this friend's "Yay! Repeat with me"
-  const go = () => { if (!findBusy || tok !== foundTok) return; findBusy = false; if (!finding()) return; if (last) { asking = -1; renderFind(); allFound(); } else askNext(); };
-  mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => mia('repeat', () => say(f, () => setTimeout(go, 1800))), 'good-job');
+  // "Yay! Repeat with me: starfish!" then a moment for the child to say it (Manuela 6 Dec: the child learns to pronounce).
+  // 25 Dec (Manuela): a child who wants to go fast can tap the next friend right away: no waiting while Mia talks.
+  // A new find cuts Mia's line (play() stops the voice before) and this token stops the old friend's timers.
+  findBusy = false;
+  const tok = ++foundTok;
+  const found = foundList(), figs = current.figs || [];
+  asking = last ? -1 : figs.findIndex((g, k) => !found.includes(k));   // the glow moves to the next friend at once
+  renderFind();
+  let over = false;
+  const go = () => { if (over || tok !== foundTok || !finding()) return; over = true;
+    if (last) { if (!$('#sheetWin').classList.contains('on')) allFound(); } else askNext(); };
+  if (last) {   // last friend: the name, then the dance and the Next button straight away
+    mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => say(f, () => setTimeout(go, 400)), 'good-job');
+    setTimeout(go, 4000);   // ALWAYS, even if a voice never ends (Manuela 25 Dec: "no aparece siguiente")
+    return;
+  }
+  mia(CHEERS[Math.floor(Math.random() * CHEERS.length)], () => mia('repeat', () => say(f, () => setTimeout(go, 1200))), 'good-job');
   setTimeout(go, 9000);   // never stuck, even if a voice does not finish
 }
 function addMark(f, box) {
@@ -1867,7 +1884,6 @@ function missAt(e, text) {
   board.appendChild(d); setTimeout(() => d.remove(), 1200);
 }
 function tapFind(e) {
-  if (findBusy) return;
   const p = toCanvas(e), fx = p.x / W, fy = p.y / H, figs = current.figs || [];
   const slack = 0.045;   // little fingers: a bit of room around each friend
   // the friend Mia asks for wins, then friends not found yet, then the smallest box: a gem inside a chest, a telescope next to a submarine (Manuela 6 Dec)
@@ -1903,7 +1919,7 @@ function enterFind(e) {
   if (fromCheer) setTimeout(askNext, 300); else mia('find-friends', () => setTimeout(askNext, 300));
   view = { z: 1, tx: 0, ty: 0 }; layout();
 }
-function exitFind() { findBusy = false; app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
+function exitFind() { findBusy = false; foundTok++; app.classList.remove('finding'); tray.hidden = true; view = { z: 1, tx: 0, ty: 0 }; layout(); }
 $('#findExit').addEventListener('click', () => game ? leaveGame() : exitFind());
 $('#trayClose').addEventListener('click', () => game ? leaveGame() : exitFind());
 tray.addEventListener('pointerdown', e => e.stopPropagation());
